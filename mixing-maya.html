@@ -106,6 +106,25 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 @keyframes sauce-pour{0%{transform:translateY(-22px);opacity:.3}65%{transform:translateY(3px) scaleY(.8)}100%{transform:none;opacity:1}}
 @keyframes sauce-splash{0%{transform:translateY(7px) scale(.55)}55%{transform:translate(calc(var(--direction,0)*12px),-9px) rotate(-15deg)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.order-effect span{animation:none!important}}
+
+.title-screen{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(18px,5vw,52px);padding:clamp(23px,6vw,64px);background:linear-gradient(135deg,#fff7fa,#eee4fa);border-color:#ceb5df}
+.title-screen h1{font-size:clamp(2.8rem,7vw,5.2rem);color:#332449;margin-bottom:.1em}
+.title-screen .subtitle{font-weight:750;color:#754064}
+.title-portraits{display:grid;grid-template-columns:1fr 1fr;gap:10px;transform:rotate(-3deg)}
+.title-portraits img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:3px solid #fff;border-radius:14px;box-shadow:0 4px 0 #d9c9e7}
+@media(max-width:610px){.title-screen{grid-template-columns:1fr}.title-portraits{max-width:300px;transform:none}}
+.proportion-result{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;min-height:84px;margin:.65rem 0 1rem;padding:.6rem;text-align:center;border:2px solid;border-radius:14px;font-size:clamp(1.1rem,3vw,1.45rem);font-weight:850}
+.proportion-result.success{background:#e5f5dd;color:#295432;border-color:#87b88c;animation:proportion-pop .58s cubic-bezier(.2,.9,.35,1.2) both}
+.proportion-result.retry{background:#fff0e2;color:#813c36;border-color:#dc9c92;animation:proportion-shake .5s ease-out both}
+.proportion-result::before{content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none}
+.proportion-result.success::before{background:repeating-conic-gradient(from 8deg,transparent 0deg 16deg,#a5d88255 16deg 25deg);animation:proportion-rays .78s ease-out both}
+.proportion-result.retry::before{background:linear-gradient(120deg,transparent 40%,#e69d9766 50%,transparent 60%);animation:proportion-sweep .55s ease-out both}
+.proportion-result .math-mark{font-size:1.4em;line-height:1}
+@keyframes proportion-pop{0%{transform:scale(.86);opacity:.4}55%{transform:scale(1.035)}100%{transform:none;opacity:1}}
+@keyframes proportion-rays{from{transform:scale(.45) rotate(-20deg);opacity:.2}to{transform:scale(1.2);opacity:.62}}
+@keyframes proportion-shake{23%,66%{transform:translateX(-7px)}44%,82%{transform:translateX(7px)}100%{transform:none}}
+@keyframes proportion-sweep{from{transform:translateX(-65%)}to{transform:translateX(65%)}}
+@media(prefers-reduced-motion:reduce){.proportion-result,.proportion-result::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -342,10 +361,11 @@ function renderJob(focus=false) {
 function feedback(message) {
   document.querySelector("#feedback").textContent=message;
 }
-function advance(next) {
+function advance(next, proportionCorrect=false) {
   pause();
   stage=next;
   renderJob("task");
+  if (proportionCorrect) game.querySelector("#task-title").insertAdjacentHTML("afterend", proportionResult(true));
 }
 function fractionMatches(top,bottom,a,parts) {
   return /^\d+$/.test(top) && /^\d+$/.test(bottom) && BigInt(bottom)>0n &&
@@ -396,9 +416,9 @@ function checkAnswer(read,level) {
     if (level===0) {
       work.push(...separateAmounts);
       step=0;
-      return advance("demo");
+      return advance("demo", true);
     }
-    return advance("first");
+    return advance("first", true);
   }
   const expected=stage==="first" ? first : second;
   if (!/^\d+$/.test(response) || Number(response)!==expected) {
@@ -462,10 +482,16 @@ function orderEffect(outcome) {
   const symbols = orderEffects[slug][outcome];
   return `<div class="order-effect effect-${slug} ${outcome}" aria-hidden="true">${symbols.map(symbol => `<span>${symbol}</span>`).join("")}</div>`;
 }
+function proportionResult(success) {
+  const outcome = success ? "success" : "retry";
+  const mark = success ? "=" : "≠";
+  const label = success ? "Proportion matched!" : "Check your proportion";
+  return `<div class="proportion-result ${outcome}" role="status"><span class="math-mark" aria-hidden="true">${mark}</span>${label}</div>`;
+}
 function showMixRetry(message) {
   feedback(message);
   const slot = document.querySelector("#retry-art");
-  slot.innerHTML = orderEffect("retry");
+  slot.innerHTML = stage==="equation" ? proportionResult(false) + orderEffect("retry") : orderEffect("retry");
   slot.hidden = false;
 }
 function deliver() {
@@ -509,7 +535,7 @@ function concert() {
   <p class="bubble mom"><strong>Maya</strong> We paid for two seats. Please remain in yours.</p></div>
   <button class="secondary" id="restart">Play again</button></section>`;
   document.querySelector("h1").focus();
-  document.querySelector("#restart").onclick=()=>opening(true);
+  document.querySelector("#restart").onclick=()=>titleScreen(true);
 }
 
 function orderImage(moment) {
@@ -540,7 +566,21 @@ opening = function(moveFocus = false) {
   });
 };
 
-opening();
+function titleScreen(moveFocus=false) {
+  const portraits = ["patch","dye","touch-up","sauce"].map(outfit =>
+    `<img alt="" width="180" height="180" src="mixing-maya-art/outfit-${outfit}.webp">`
+  ).join("");
+  game.innerHTML = `<section class="panel title-screen">
+    <div><h1 tabindex="-1">Mixing Maya</h1>
+    <p class="subtitle">A ratio adventure... All for Benson Boone and her bestie.</p>
+    <p>Mix recipes, finish jobs, and save $250 for two concert tickets.</p>
+    <button id="start-game" type="button">Start game</button></div>
+    <div class="title-portraits" aria-hidden="true">${portraits}</div>
+  </section>`;
+  game.querySelector("#start-game").onclick = () => opening(true);
+  if (moveFocus) game.querySelector("h1").focus();
+}
+titleScreen();
 </script>
 </body>
 </html>
