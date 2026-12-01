@@ -125,6 +125,11 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 @keyframes proportion-shake{23%,66%{transform:translateX(-7px)}44%,82%{transform:translateX(7px)}100%{transform:none}}
 @keyframes proportion-sweep{from{transform:translateX(-65%)}to{transform:translateX(65%)}}
 @media(prefers-reduced-motion:reduce){.proportion-result,.proportion-result::before{animation:none!important}}
+
+.concert-intro{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(12px,2.4vw,24px);align-items:center;margin-bottom:24px}
+.concert-intro .chat{margin-bottom:0}
+.concert-intro img{display:block;width:100%;height:auto;border-radius:14px}
+@media(max-width:700px){.concert-intro{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -211,11 +216,13 @@ function opening(moveFocus=false) {
   savings = 0;
   index = 0;
   const cards = shops.map((option,i) => `<button class="choice" data-shop="${i}"><span class="icon" aria-hidden="true">${option.icon}</span><span>${option.name}<span class="small">${option.description}</span></span></button>`).join("");
-  game.innerHTML = `<section class="panel"><h1 tabindex="-1">The concert fund</h1><div class="chat">
+  game.innerHTML = `<section class="panel"><h1 tabindex="-1">The concert fund</h1><div class="concert-intro">
+    <img src="mixing-maya-art/concert-fund-kitchen.webp" width="1200" height="675" alt="Maya leans against the kitchen counter as she talks to her mom, who is unpacking groceries.">
+    <div class="chat">
     <p class="bubble"><strong>Maya</strong> Two Benson Boone tickets. $250. My bestie has no idea.</p>
     <p class="bubble mom"><strong>Mom</strong> Love it. How much do you have saved?</p>
     <p class="bubble"><strong>Maya</strong> Zero. I’m taking paid jobs. Got any leads?</p>
-    </div><h2>Pick your side hustle</h2><div class="choices">${cards}</div></section>`;
+    </div></div><h2>Pick your side hustle</h2><div class="choices">${cards}</div></section>`;
   game.querySelectorAll("[data-shop]").forEach(button => button.onclick = () => {
     shop = shops[Number(button.dataset.shop)];
     recipes = randomRecipes();
