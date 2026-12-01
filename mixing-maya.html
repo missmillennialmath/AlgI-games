@@ -139,6 +139,14 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .level-transition .level-guide{background:#f2e8f7;border-radius:14px;padding:clamp(14px,3vw,24px);margin:16px 0}
 .level-guide ol{padding-left:1.5em;margin:.65em 0 0}
 .level-guide li+li{margin-top:.4em}
+
+.meter-track{position:relative;padding-bottom:2.5rem}
+.meter-milestone{position:absolute;top:7px;left:var(--position);transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:.75rem;line-height:1.1;color:#59496e}
+.meter-milestone:last-child{transform:translateX(-100%);text-align:right}
+.meter-milestone::before{content:"";display:block;width:3px;height:11px;margin:-5px auto 4px;background:currentColor;border-radius:2px;box-shadow:0 0 0 1px white}
+.meter-milestone:last-child::before{margin-right:0}
+.meter-milestone.reached{color:#256145}
+.meter-milestone strong{display:block;margin-top:2px}
 </style>
 </head>
 <body>
@@ -255,7 +263,17 @@ function recipe() {
   return {a,b,total,parts,first,second:total-first};
 }
 function meter() {
-  return `<section class="meter"><div class="meter-label"><strong>Concert savings</strong><strong>${money(savings)} / ${money(goal)}</strong></div><progress value="${savings}" max="${goal}" aria-label="Concert savings"></progress></section>`;
+  let checkpoint = 0;
+  const labels = ["Level 1 complete", "Level 2 complete", "Concert goal"];
+  const milestones = levelRecipes.map(({payout}, level) => {
+    checkpoint += payout;
+    const reached = savings >= checkpoint;
+    return `<span class="meter-milestone ${reached ? "reached" : ""}" style="--position:${100 * checkpoint / goal}%">
+      ${reached ? '<span aria-label="Reached">✓</span> ' : ""}${labels[level]}<strong>${money(checkpoint)}</strong>
+    </span>`;
+  }).join("");
+  return `<section class="meter"><div class="meter-label"><strong>Concert savings</strong><strong>${money(savings)} / ${money(goal)}</strong></div>
+    <div class="meter-track"><progress value="${savings}" max="${goal}" aria-label="Concert savings"></progress>${milestones}</div></section>`;
 }
 function amount(value) {
   return `${value} ${value===1 ? shop.unit : shop.units}`;
