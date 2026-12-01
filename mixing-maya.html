@@ -155,19 +155,12 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .cup-removed{position:relative;display:grid;place-items:center;flex:none;width:clamp(58px,12vw,92px);aspect-ratio:1;border:4px solid #9b254f;border-radius:50%;background:white}
 .cup-removed .vessel{width:52%;height:62%;margin:0;border-width:3px;border-radius:0 0 10px 10px;background:repeating-linear-gradient(0deg,#faf7fc 0 9px,#dcd0e4 9px 11px)}
 .cup-removed::after{content:"";position:absolute;width:100%;height:5px;background:#9b254f;transform:rotate(-45deg)}
-.reference-link a{font-weight:800;color:#503281;text-decoration:underline}
-.level-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.level-celebration{width:100%;height:auto;display:block;border-radius:14px}
-.level-example{background:#f2e8f7;border-radius:14px;padding:16px;min-width:0}
-.level-example h2{margin-bottom:.4rem;font-size:clamp(1.35rem,3vw,1.9rem)}
-.level-example > p{font-size:1.12rem;font-weight:700}
-.level-example-enter > p:last-child{font-size:1.1rem;font-weight:750}
-.level-example-frame{min-height:8em}
-.level-example-frame p{margin:0 0 .55em}
-.level-example-math{font-size:clamp(1.5rem,4.3vw,2.35rem);font-weight:900;line-height:1.25;overflow-wrap:anywhere}
-.level-example-enter{animation:solution-in .38s ease-out both}
-@media(max-width:660px){.level-preview{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.level-example-enter{animation:none}}
+ .level-celebration{width:100%;max-width:420px;height:auto;display:block;border-radius:14px}
+.reference-notes{margin-top:22px;padding:clamp(12px,3vw,24px);background:#f2e8f7;border-radius:14px}
+.reference-notes h2{font-size:clamp(1.5rem,4vw,2.2rem)}
+.reference-notes p{font-size:1.1rem}
+.reference-link{display:inline-block;padding:12px 16px;border-radius:12px;background:var(--accent);color:#fff;font-size:clamp(1.1rem,3vw,1.35rem);font-weight:850;text-decoration:underline}
+.reference-preview{display:block;width:100%;max-width:760px;height:auto;margin:16px auto 0;border:1px solid var(--line);border-radius:12px}
 </style>
 </head>
 <body>
@@ -592,23 +585,11 @@ function levelTwoIntro() {
       <div class="cup-removed" aria-hidden="true"><div class="vessel"></div></div>
       <div>
         <h2 id="difficulty-title">Difficulty increased!</h2>
-        <p><strong>No more mixing cup while you solve.</strong> Write your proportions with <strong>x</strong> on top and the new total below it, just like in the example.</p>
+        <p><strong>No more mixing cup while you solve.</strong> Write your proportions with <strong>x</strong> on top and the new total below it, just like in the notes below.</p>
       </div>
     </section>
-    <p class="reference-link"><a href="Proportion_Quick_Reference.pdf" target="_blank" rel="noopener">Open proportion notes and examples (PDF, new tab)</a><br>Keep the notes open while you play, or print a copy.</p>
     <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
-    <div class="level-preview">
-      <img class="level-celebration" src="mixing-maya-art/level-1-${outfit}.webp" alt="Maya celebrates finishing her first five ${shop.name} orders." width="720" height="480">
-      <section class="level-example" aria-labelledby="example-title">
-        <h2 id="example-title">Watch a practice proportion</h2>
-        <p>Recipe: 2 parts ${first} to 1 part ${second}. Make 12 ${shop.units} total.</p>
-        <div id="level-example-frame" class="level-example-frame" aria-live="polite"></div>
-        <div class="actions">
-          <button id="example-replay" class="secondary" type="button">Play example</button>
-          <button id="example-next" class="secondary" type="button">Next step</button>
-        </div>
-      </section>
-    </div>
+    <img class="level-celebration" src="mixing-maya-art/level-1-${outfit}.webp" alt="Maya celebrates finishing her first five ${shop.name} orders." width="720" height="480">
     <div class="level-guide">
       <h2>Level 2 · On the Job</h2>
       <ol>
@@ -619,52 +600,19 @@ function levelTwoIntro() {
       </ol>
     </div>
     <button id="begin-level-two" type="button">Start Level 2</button>
+    <section class="reference-notes" aria-labelledby="reference-title">
+      <h2 id="reference-title">Proportion notes and examples</h2>
+      <a class="reference-link" href="Proportion_Quick_Reference.pdf" target="_blank" rel="noopener">Open printable PDF in a new tab</a>
+      <p>Keep the notes open while you play, or print a copy.</p>
+      <img class="reference-preview" src="Proportion_Quick_Reference_Preview.png" alt="Worked example: 4 parts pink to 3 parts white makes 7 total parts. Set 4/7 equal to x/35 and multiply both sides by 35. A 35-cup batch needs 20 cups of pink paint." loading="lazy">
+    </section>
   </section>`;
   game.querySelector("h1").focus();
-  setupLevelExample(first, second);
   game.querySelector("#begin-level-two").onclick = event => {
     event.currentTarget.disabled = true;
     index++;
     startJob();
   };
-}
-function setupLevelExample(first, second) {
-  const frames = [
-    ["2/3 = x/12", "Add 2 + 1 to get 3 recipe parts. Use x for the amount of " + first + "."],
-    ["12 × (2/3) = 12 × (x/12)", "Multiply both sides by 12 to get x alone."],
-    ["8 = x", "You need " + amount(8) + " of " + first + "."],
-    ["12 − 8 = 4", "You need " + amount(4) + " of " + second + "."]
-  ];
-  const frame = game.querySelector("#level-example-frame");
-  const next = game.querySelector("#example-next");
-  const replay = game.querySelector("#example-replay");
-  let current = 0;
-  let playback;
-  const draw = () => {
-    const [math, explanation] = frames[current];
-    frame.innerHTML = `<div class="level-example-enter"><p class="small">Step ${current+1} of ${frames.length}</p><p class="level-example-math">${math}</p><p>${explanation}</p></div>`;
-    next.disabled = current === frames.length - 1;
-  };
-  replay.onclick = () => {
-    clearInterval(playback);
-    current = 0;
-    draw();
-    replay.textContent = "Replay example";
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    playback = setInterval(() => {
-      if (!frame.isConnected) return clearInterval(playback);
-      current++;
-      draw();
-      if (next.disabled) clearInterval(playback);
-    }, 3800);
-  };
-  next.onclick = () => {
-    clearInterval(playback);
-    current++;
-    draw();
-    replay.textContent = "Replay example";
-  };
-  draw();
 }
 function reveal() {
   game.innerHTML=`${meter()}<section class="panel"><h1 tabindex="-1">The Hanukkah surprise</h1><p>Maya hands her bestie an envelope. Inside are two Benson Boone tickets.</p>
