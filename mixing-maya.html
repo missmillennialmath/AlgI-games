@@ -310,7 +310,7 @@ function task(level) {
   const chunk=level===2 ? `<p class="small">Step ${["ratio","equation","first","second"].indexOf(stage)+1} of 4</p>` : "";
   const setupHelp=level<2 && stage==="equation";
   return `${chunk}<h2 tabindex="-1" id="task-title">${title}</h2>${work.length ? `<ol class="work">${work.map(line=>`<li>${line}</li>`).join("")}</ol>` : ""}
-    ${stage==="equation" ? `<p>${level===0 ? `Use equivalent fractions, or put <strong>x</strong> over the total amount in ${shop.units}.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}</p>` : ""}
+    ${stage==="equation" ? `<p>${level===0 ? `Put the total amount for this order under the second fraction. Use <strong>x</strong> or the first ingredient amount on top.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}</p>` : ""}
     <form id="answer">${setupHelp ? slots() : `<label>${label}<input name="response" maxlength="48" autocomplete="off" spellcheck="false" ${stage==="first" || stage==="second" ? 'inputmode="numeric"' : ''}></label>`}
     <div class="actions"><button type="submit">Check answer</button>${setupHelp ? '<button type="button" class="secondary" id="hint">Setup hint</button>' : ''}</div>
     <p id="feedback" class="status" role="status"></p></form><div id="retry-art" hidden></div>`;
@@ -418,14 +418,16 @@ function checkAnswer(read,level) {
         return showMixRetry("Check the recipe fraction. Compare the first ingredient with the total recipe parts.");
       }
       const numerator = read("x"), denominator = read("total");
-      if (level===0 && numerator!=="x") {
+      if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
+        return showMixRetry(`Put ${total}, the total amount in this order, under the second fraction.`);
+      }
+      if (numerator!=="x") {
+        if (level!==0) return showMixRetry(`Use x for the unknown amount in ${shop.units}.`);
         if (!fractionMatches(numerator,denominator,a,parts)) {
           return showMixRetry("The two fractions must show the same share of the first ingredient.");
         }
-      } else {
-        if (numerator!=="x") return showMixRetry(`Use x for the unknown amount in ${shop.units}.`);
-        if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
-          return showMixRetry("Use the total amount in the order for the second denominator.");
+        if (BigInt(bottom)===BigInt(denominator)) {
+          return showMixRetry("Use x on the new batch side, or use the recipe parts on the first side.");
         }
       }
       work.push(`${top}/${bottom} = ${numerator}/${denominator}`);
