@@ -167,6 +167,7 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .reference-preview{max-width:620px}
 #begin-level-two{margin-top:16px}
 @media(max-width:650px){.level-intro-columns{grid-template-columns:1fr}}
+.fixed-numerator{display:grid;font-weight:650}.fixed-numerator span{display:grid;place-items:center;min-height:44px;background:#f2e8f7;border-radius:8px;font-size:1.25rem}
 </style>
 </head>
 <body>
@@ -329,9 +330,11 @@ function updateBench() {
     if (current && match && current<total) summary.textContent += " · Right ratio. Keep filling.";
   }
 }
-function slots() {
+function slots(level) {
   const input = (name,label) => `<label>${label}<input name="${name}" maxlength="48" autocomplete="off" spellcheck="false"></label>`;
-  return `<div class="fractions"><div class="fraction">${input("a","First ingredient parts")}<hr>${input("parts","Total recipe parts")}</div><strong>=</strong><div class="fraction">${input("x",`First ingredient (${shop.unitShort})`)}<hr>${input("total",`Total amount (${shop.unitShort})`)}</div></div>`;
+  const label = `First ingredient (${shop.unitShort})`;
+  const top = level===1 ? `<div class="fixed-numerator"><strong>${label}</strong><span>x</span></div>` : input("x",label);
+  return `<div class="fractions"><div class="fraction">${input("a","First ingredient parts")}<hr>${input("parts","Total recipe parts")}</div><strong>=</strong><div class="fraction">${top}<hr>${input("total",`Total amount (${shop.unitShort})`)}</div></div>`;
 }
 function task(level) {
   const ingredient = shop.ingredients[0];
@@ -348,8 +351,8 @@ function task(level) {
   const chunk=level===2 ? `<p class="small">Step ${["ratio","equation","first","second"].indexOf(stage)+1} of 4</p>` : "";
   const setupHelp=level<2 && stage==="equation";
   return `${chunk}<h2 tabindex="-1" id="task-title">${title}</h2>${work.length ? `<ol class="work">${work.map(line=>`<li>${line}</li>`).join("")}</ol>` : ""}
-    ${stage==="equation" ? `<p>${level===0 ? `Put the total amount for this order under the second fraction. Use <strong>x</strong> or the first ingredient amount on top.` : `${level===1 ? `Use <strong>x</strong> or the correct amount of ${ingredient} in ${shop.units}.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}`}</p>` : ""}
-    <form id="answer">${setupHelp ? slots() : `<label>${label}<input name="response" maxlength="48" autocomplete="off" spellcheck="false" ${stage==="first" || stage==="second" ? 'inputmode="numeric"' : ''}></label>`}
+    ${stage==="equation" ? `<p>${level===0 ? `Put the total amount for this order under the second fraction. Use <strong>x</strong> or the first ingredient amount on top.` : `${level===1 ? `<strong>x</strong> stands for the amount of ${ingredient} in ${shop.units}. Fill in the other three boxes.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}`}</p>` : ""}
+    <form id="answer">${setupHelp ? slots(level) : `<label>${label}<input name="response" maxlength="48" autocomplete="off" spellcheck="false" ${stage==="first" || stage==="second" ? 'inputmode="numeric"' : ''}></label>`}
     <div class="actions"><button type="submit">Check answer</button>${setupHelp ? '<button type="button" class="secondary" id="hint">Setup hint</button>' : ''}</div>
     <p id="feedback" class="status" role="status"></p></form><div id="retry-art" hidden></div>`;
 }
@@ -455,7 +458,7 @@ function checkAnswer(read,level) {
       if (!fractionMatches(top,bottom,a,parts)) {
         return showMixRetry("Check the recipe fraction. Compare the first ingredient with the total recipe parts.");
       }
-      const numerator = read("x"), denominator = read("total");
+      const numerator = level===1 ? "x" : read("x"), denominator = read("total");
       if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
         return showMixRetry(`Put ${total}, the total amount in this order, under the second fraction.`);
       }
@@ -468,10 +471,6 @@ function checkAnswer(read,level) {
         }
       }
       work.push(`${top}/${bottom} = ${numerator}/${denominator}`);
-      if (level===1 && numerator!=="x") {
-        work.push(separateAmounts[0]);
-        return advance("second", true);
-      }
     }
     if (level===0) {
       work.push(...separateAmounts);
@@ -594,7 +593,7 @@ function levelTwoIntro() {
       <div class="cup-removed" aria-hidden="true"><div class="vessel"></div></div>
       <div>
         <h2 id="difficulty-title">Difficulty increased!</h2>
-        <p><strong>No more mixing cup while you solve.</strong> Put <strong>x</strong> or the correct first ingredient amount on top and the new total below it.</p>
+        <p><strong>No more mixing cup while you solve.</strong> <strong>x</strong> is already on top. Put the new total below it.</p>
       </div>
     </section>
     <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
@@ -603,8 +602,8 @@ function levelTwoIntro() {
     <div class="level-guide">
       <h2>Level 2 · On the Job</h2>
       <ol>
-        <li><strong>Set up the proportion.</strong> Use <strong>x</strong> or the correct amount of ${first} on top. Put the total amount below it.</li>
-        <li><strong>Solve for x if you used it.</strong> Multiply the recipe fraction by the total amount to find how much ${first} you need.</li>
+        <li><strong>Set up the proportion.</strong> <strong>x</strong> stands for the amount of ${first}. Fill in the recipe fraction and put the total amount under <strong>x</strong>.</li>
+        <li><strong>Solve for x.</strong> Multiply the recipe fraction by the total amount to find how much ${first} you need.</li>
         <li><strong>Find the second amount.</strong> Subtract the amount of ${first} from the total to find how much ${second} you need.</li>
         <li><strong>Mix and deliver.</strong> Add both amounts at the mix station.</li>
       </ol>
