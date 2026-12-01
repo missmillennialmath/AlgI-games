@@ -130,6 +130,15 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .concert-intro .chat{margin-bottom:0}
 .concert-intro img{display:block;width:100%;height:auto;border-radius:14px}
 @media(max-width:700px){.concert-intro{grid-template-columns:1fr}}
+
+.level-transition{max-width:720px;margin-inline:auto}
+.level-transition header{display:flex;gap:16px;align-items:center;background:none;color:inherit;padding:0;margin-bottom:18px}
+.level-transition header img{width:76px;height:76px;border-radius:12px;object-fit:cover}
+.level-transition h1{margin:0;font-size:clamp(1.8rem,5vw,3rem)}
+.level-transition h2{margin-bottom:.55rem}
+.level-transition .level-guide{background:#f2e8f7;border-radius:14px;padding:clamp(14px,3vw,24px);margin:16px 0}
+.level-guide ol{padding-left:1.5em;margin:.65em 0 0}
+.level-guide li+li{margin-top:.4em}
 </style>
 </head>
 <body>
@@ -165,6 +174,7 @@ const mixArt = {
   "Touch-Up Shop": ["touch-up-shop","Maya checks a touch-up that blends into the panel.","Maya spots a mismatched paint patch on the sample panel."],
   "Sauce Boss": ["sauce-boss","Maya lines up filled dipping cups for the order.","Maya gives the test dip a doubtful look."]
 };
+const outfits = ["patch","dye","touch-up","sauce"];
 const levels = ["Guided Mix","On the Job","Running the Shop"];
 // Each batch pays one dollar per unit measured. Keep each level's savings milestone.
 const levelRecipes = [
@@ -509,6 +519,7 @@ function deliver() {
   delivered=true;
   savings+=total;
   const final=index===recipes.length-1;
+  const levelOneComplete=index===4;
   const milestone=index===4 ? ["Five jobs down. I’ve made sixty bucks.","Look at you. Last week you asked me to Venmo you for a pretzel."]
     : index===9 ? ["The service fee has a service fee.","Did either fee offer to help you with the jobs?"] : null;
   const reaction={
@@ -520,10 +531,38 @@ function deliver() {
   game.innerHTML=`${meter()}<section class="panel"><div class="meta"><span>${shop.name}</span><span class="pay">+${money(total)}</span></div>
   <div class="result-layout"><div class="result-copy"><h1 tabindex="-1">${reaction[0]}</h1><div class="chat"><p class="bubble"><strong>Customer</strong> ${reaction[1]}</p>
   ${milestone ? `<p class="bubble"><strong>Maya</strong> ${milestone[0]}</p><p class="bubble mom"><strong>Mom</strong> ${milestone[1]}</p>` : ""}</div>
-  <button id="next">${final ? "Buy the tickets" : milestone ? "Start Level "+(Math.floor(index/5)+2) : "Next order"}</button></div><div class="order-result">${orderImage("after")}${orderEffect("success")}</div></div></section>`;
+  <button id="next">${final ? "Buy the tickets" : levelOneComplete ? "See Level 1 results" : milestone ? "Start Level 3" : "Next order"}</button></div><div class="order-result">${orderImage("after")}${orderEffect("success")}</div></div></section>`;
   document.querySelector("h1").focus();
   document.querySelector("#next").onclick=()=>{
     if (final) return reveal();
+    if (levelOneComplete) return levelTwoIntro();
+    index++;
+    startJob();
+  };
+}
+function levelTwoIntro() {
+  const [first,second] = shop.ingredients;
+  const outfit = outfits[shops.indexOf(shop)];
+  game.innerHTML = `${meter()}<section class="panel level-transition">
+    <header><img src="mixing-maya-art/outfit-${outfit}.webp" alt="" width="76" height="76">
+      <div><strong>${shop.name}</strong><h1 tabindex="-1">Level 1 complete!</h1></div>
+    </header>
+    <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
+    <div class="level-guide">
+      <h2>Level 2 · On the Job</h2>
+      <p>In Level 1, you could watch the game solve the proportion and see the mix as you worked. In Level 2, you still get the fraction boxes and a setup hint. Now you find both amounts yourself. The mix station opens after you solve.</p>
+      <ol>
+        <li><strong>Set up the proportion.</strong> Use <strong>x</strong> for the amount of ${first} and put the total amount below it.</li>
+        <li><strong>Solve for x.</strong> Multiply the recipe fraction by the total amount to find how much ${first} you need.</li>
+        <li><strong>Find the second amount.</strong> Subtract the amount of ${first} from the total to find how much ${second} you need.</li>
+        <li><strong>Mix and deliver.</strong> Add both amounts at the mix station.</li>
+      </ol>
+    </div>
+    <button id="begin-level-two" type="button">Start Level 2</button>
+  </section>`;
+  game.querySelector("h1").focus();
+  game.querySelector("#begin-level-two").onclick = event => {
+    event.currentTarget.disabled = true;
     index++;
     startJob();
   };
@@ -562,7 +601,6 @@ introArtPlaceholder = function() {
 const originalOpening = opening;
 opening = function(moveFocus = false) {
   originalOpening(moveFocus);
-  const outfits = ['patch', 'dye', 'touch-up', 'sauce'];
   game.querySelectorAll('[data-shop] .icon').forEach(icon => {
     const outfit = outfits[Number(icon.closest('[data-shop]').dataset.shop)];
     const image = document.createElement('img');
@@ -574,7 +612,7 @@ opening = function(moveFocus = false) {
 };
 
 function titleScreen(moveFocus=false) {
-  const portraits = ["patch","dye","touch-up","sauce"].map(outfit =>
+  const portraits = outfits.map(outfit =>
     `<img alt="" width="180" height="180" src="mixing-maya-art/outfit-${outfit}.webp">`
   ).join("");
   game.innerHTML = `<section class="panel title-screen">
