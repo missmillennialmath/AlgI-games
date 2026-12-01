@@ -149,13 +149,22 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .meter-milestone strong{display:block;margin-top:2px}
 
 .level-transition{max-width:none}
+.difficulty-notice{display:flex;align-items:center;gap:clamp(12px,3vw,24px);padding:clamp(12px,3vw,22px);background:#fbe3ed;border:2px solid #a8517b;border-radius:16px}
+.difficulty-notice h2{margin:0 0 .4rem;font-size:clamp(1.5rem,4vw,2.45rem);font-weight:900;line-height:1.1}
+.difficulty-notice p{margin:0;font-size:clamp(1.05rem,2.7vw,1.45rem);font-weight:700}
+.cup-removed{position:relative;display:grid;place-items:center;flex:none;width:clamp(58px,12vw,92px);aspect-ratio:1;border:4px solid #9b254f;border-radius:50%;background:white}
+.cup-removed .vessel{width:52%;height:62%;margin:0;border-width:3px;border-radius:0 0 10px 10px;background:repeating-linear-gradient(0deg,#faf7fc 0 9px,#dcd0e4 9px 11px)}
+.cup-removed::after{content:"";position:absolute;width:100%;height:5px;background:#9b254f;transform:rotate(-45deg)}
+.reference-link a{font-weight:800;color:#503281;text-decoration:underline}
 .level-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .level-celebration{width:100%;height:auto;display:block;border-radius:14px}
 .level-example{background:#f2e8f7;border-radius:14px;padding:16px;min-width:0}
-.level-example h2{margin-bottom:.4rem}
+.level-example h2{margin-bottom:.4rem;font-size:clamp(1.35rem,3vw,1.9rem)}
+.level-example > p{font-size:1.12rem;font-weight:700}
+.level-example-enter > p:last-child{font-size:1.1rem;font-weight:750}
 .level-example-frame{min-height:8em}
 .level-example-frame p{margin:0 0 .55em}
-.level-example-math{font-size:clamp(1.15rem,3vw,1.6rem);font-weight:850;line-height:1.4}
+.level-example-math{font-size:clamp(1.5rem,4.3vw,2.35rem);font-weight:900;line-height:1.25;overflow-wrap:anywhere}
 .level-example-enter{animation:solution-in .38s ease-out both}
 @media(max-width:660px){.level-preview{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.level-example-enter{animation:none}}
@@ -579,6 +588,14 @@ function levelTwoIntro() {
     <header><img src="mixing-maya-art/outfit-${outfit}.webp" alt="" width="76" height="76">
       <div><strong>${shop.name}</strong><h1 tabindex="-1">Level 1 complete!</h1></div>
     </header>
+    <section class="difficulty-notice" aria-labelledby="difficulty-title">
+      <div class="cup-removed" aria-hidden="true"><div class="vessel"></div></div>
+      <div>
+        <h2 id="difficulty-title">Difficulty increased!</h2>
+        <p><strong>No more mixing cup while you solve.</strong> Write your proportions with <strong>x</strong> on top and the new total below it, just like in the example.</p>
+      </div>
+    </section>
+    <p class="reference-link"><a href="Proportion_Quick_Reference.pdf" target="_blank" rel="noopener">Open proportion notes and examples (PDF, new tab)</a><br>Keep the notes open while you play, or print a copy.</p>
     <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
     <div class="level-preview">
       <img class="level-celebration" src="mixing-maya-art/level-1-${outfit}.webp" alt="Maya celebrates finishing her first five ${shop.name} orders." width="720" height="480">
@@ -594,7 +611,6 @@ function levelTwoIntro() {
     </div>
     <div class="level-guide">
       <h2>Level 2 · On the Job</h2>
-      <p><strong>Difficulty increased!</strong> No more mixing cup while you solve. Write your proportions with <strong>x</strong> on top and the new total below it, just like in the example.</p>
       <ol>
         <li><strong>Set up the proportion.</strong> Use <strong>x</strong> for the amount of ${first} and put the total amount below it.</li>
         <li><strong>Solve for x.</strong> Multiply the recipe fraction by the total amount to find how much ${first} you need.</li>
