@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mixing Maya: a ratio adventure... All for Benson Boone</title>
+<style>
+:root{color-scheme:light;--ink:#25243e;--muted:#5c5570;--paper:#fffaf3;--accent:#503498;--pink:#f4ccd9;--line:#ddd0e3;--gold:#ffdb86}
+*{box-sizing:border-box}body{margin:0;background:#f5eaf3;color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+header{background:#28233c;color:#fff;padding:22px max(22px,calc((100vw - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:850;line-height:1.15;font-size:1.35rem}.brand span{display:block;color:#f8bcd1;font-style:italic}
+main{max-width:1000px;margin:auto;padding:26px 20px 48px}h1,h2,p{margin-top:0}h1{font-size:clamp(1.8rem,5vw,3.5rem);line-height:1.04;margin-bottom:.4em;letter-spacing:-.035em}
+h2{line-height:1.2}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px);box-shadow:0 5px 0 #e1d2e7;margin-bottom:18px}
+.chat{display:grid;gap:10px;margin-bottom:24px}.bubble{border-radius:16px;padding:9px 14px;background:#eee5f8;width:fit-content;margin:0}.bubble.mom{background:#fce3e7}.bubble strong{margin-right:.4em}
+.choices,.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.workspace.single{grid-template-columns:1fr}
+button{cursor:pointer;background:var(--accent);color:white;border:2px solid transparent;border-radius:12px;padding:10px 16px;min-height:44px;font:inherit;font-weight:740}
+button.secondary,.choice{background:#fff;color:var(--ink);border-color:var(--line)}.choice{text-align:left;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.choice:hover,button.secondary:hover{background:#f6eafa}button:hover{filter:brightness(1.07)}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #98600a;outline-offset:3px}.icon{font-size:1.8rem}.small{display:block;font-size:.91rem;font-weight:500;color:var(--muted)}
+.meta,.meter-label,.actions,.count{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.meter-label,.count{justify-content:space-between}.meter{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:18px}
+progress{width:100%;height:14px;accent-color:var(--accent);display:block;margin-top:6px}.meta{font-weight:750;color:var(--accent);margin-bottom:12px}.pay{background:var(--gold);color:#3c2904;padding:3px 10px;border-radius:8px}
+.receipt{background:#f8edf3;border-left:4px solid #a75076;padding:12px 14px;border-radius:8px;margin:12px 0 0;font-size:clamp(1.25rem,2.8vw,1.7rem);line-height:1.35;font-weight:750}.receipt strong{font-weight:850}.ingredient-a{color:#813773}.ingredient-b{color:#785005}.bench{background:#f0eaf8;border-radius:16px;padding:16px}
+.vessel{height:112px;width:120px;border:4px solid #504465;border-top:0;border-radius:0 0 22px 22px;margin:8px auto 15px;display:flex;flex-direction:column-reverse;overflow:hidden;background:repeating-linear-gradient(0deg,#faf7fc 0 20px,#dcd0e4 20px 22px)}
+.layer{transition:height .18s}.a{background:#a65893}.b{background:#e8ac42}.count{margin:8px 0}.count button{padding:4px 10px}.swatch{display:inline-block;width:.85em;height:.85em;border-radius:3px;margin-right:5px}.status{min-height:1.5em;margin:12px 0 0;font-weight:650}.fractions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:12px 0}
+.fraction{display:grid;gap:6px}.fraction hr{width:100%;margin:0;border:0;border-top:2px solid var(--ink)}label{display:block;font-weight:650}
+input{width:100%;min-height:44px;border:2px solid #a99ab8;border-radius:8px;padding:6px 9px;font:inherit;background:white;color:var(--ink)}
+form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-monospace,monospace}.end{background:#28233c;color:white;text-align:center}.end .bubble{color:var(--ink);margin:auto}.end .icon{font-size:3rem}
+[hidden]{display:none!important}@media(max-width:610px){.workspace,.choices{grid-template-columns:1fr}header{padding:14px 20px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.workspace.walkthrough{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);align-items:start}
+.walkthrough .bench{grid-column:2;grid-row:1}
+.walkthrough .panel{grid-column:1;grid-row:1}
+.solution-progress{margin:0 0 12px;color:var(--accent);font-weight:750}
+.solution-card{background:#f4edf9;border:1px solid #dbcae7;border-radius:18px;padding:clamp(16px,3vw,28px);min-height:235px;margin-bottom:16px}
+.solution-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px;margin-bottom:16px}
+.solution-card h3{font-size:1.25rem;margin:0}
+.solve-goal{margin-left:auto;max-width:17rem;padding:6px 10px;border-radius:8px;background:#e9dcf1;color:#50306b;text-align:right;line-height:1.25}
+.solution-card p{margin:14px 0 0}
+.solution-answer{display:block;margin-top:10px;font-size:1.5rem;line-height:1.25}
+.solution-equation{display:flex;flex-wrap:wrap;align-items:center;gap:.36em;font-size:clamp(1.65rem,4.75vw,2.65rem);font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.math-group{display:inline-flex;align-items:center;gap:.22em;white-space:nowrap}
+.stack{display:inline-grid;text-align:center;vertical-align:middle;min-width:1.05em}
+.stack span{padding:0 .13em}
+.stack span+span{border-top:2px solid var(--ink)}
+.factor{background:#dceedd;color:#28573c;border-radius:7px;padding:.08em .18em}
+.solution-card.is-new{animation:solution-in .32s ease-out both}
+@keyframes solution-in{from{opacity:.6;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:740px){.workspace.walkthrough{grid-template-columns:1fr}.walkthrough .panel,.walkthrough .bench{grid-column:auto;grid-row:auto}}
+@media(prefers-reduced-motion:reduce){.solution-card.is-new{animation:none}}
+
+.result-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:24px;align-items:start}
+.mix-art.intro-art{margin:12px 0;background:linear-gradient(145deg,#fff8ed,#f1e4f7)}
+.intro-characters{display:flex;justify-content:center;align-items:center;gap:24px;font-size:clamp(2rem,8vw,3.5rem)}
+.intro-customer{animation:customer-arrives .55s ease-out both}
+.intro-problem{animation:problem-appears .45s .25s ease-out both}
+@keyframes customer-arrives{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:translateX(0)}}
+@keyframes problem-appears{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.intro-customer,.intro-problem{animation:none}}
+.mix-art{box-sizing:border-box;display:grid;place-content:center;gap:6px;width:100%;max-width:360px;aspect-ratio:3/2;margin:16px 0 0;padding:14px;text-align:center;border:2px dashed #aa8abd;border-radius:16px;background:#f5edf9;color:var(--ink)}
+.mix-art.success{margin:0;background:#ecf3e8;border-color:#819d76}
+.mix-art strong{font-size:1.1rem}
+.mix-art span{font-size:.91rem}
+@media(max-width:740px){.result-layout{grid-template-columns:1fr;gap:16px}.result-copy{display:contents}.result-copy h1,.result-copy .chat{margin-bottom:0}.result-copy #next{grid-row:4;justify-self:start}}
+
+.solution-win{margin:18px 0 0;padding:clamp(14px,3vw,24px);border:2px solid #bd903d;border-radius:14px;background:#fff1c8;text-align:center;color:#3e2851}
+.solution-win strong{display:block;font-size:clamp(1.65rem,4.5vw,2.7rem);line-height:1.12}
+.solution-win p{margin:8px 0 0;font-weight:750;font-size:clamp(1.05rem,2.1vw,1.3rem)}
+.win-sparkles{display:flex;align-items:center;justify-content:center;gap:18px;margin:0 0 8px;font-size:2rem;line-height:1}
+.win-sparkles span{display:inline-block;animation:win-pop .55s ease-out both}
+.win-sparkles span:nth-child(2){animation-delay:.07s}
+.win-sparkles span:nth-child(3){animation-delay:.14s}
+@keyframes win-pop{from{opacity:0;transform:translateY(10px) scale(.75)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.win-sparkles span{animation:none}}
+
+/* maya-art-integration */
+.maya-choice-art{display:block;width:76px;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.maya-scene{display:block;width:100%;max-width:360px;aspect-ratio:3/2;object-fit:contain;border-radius:12px}
+.maya-scene.before{margin:12px 0;animation:solution-in .45s ease-out both}
+@media(prefers-reduced-motion:reduce){.maya-scene.before{animation:none}}
+
+
+.order-result{width:100%;max-width:360px;min-width:0}
+.order-effect{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;overflow:hidden;background:var(--effect-paper);border:1px solid var(--effect-edge);border-radius:12px;margin-top:8px;color:var(--effect-ink)}
+.order-effect span{display:block;font-size:1.5rem;line-height:1.15}
+.order-effect span:nth-child(2){font-size:1.75rem}
+.order-effect span:first-child{--direction:-1}
+.order-effect span:last-child{--direction:1;animation-delay:70ms}
+.effect-patch-job{--effect-paper:#f5ebe0;--effect-edge:#c4a887;--effect-ink:#725139}
+.effect-dye-job{--effect-paper:#f6e6f3;--effect-edge:#c7a0bc;--effect-ink:#923264}
+.effect-touch-up-shop{--effect-paper:#e5f1f4;--effect-edge:#91b4be;--effect-ink:#236276}
+.effect-sauce-boss{--effect-paper:#fff0df;--effect-edge:#d9aa7d;--effect-ink:#aa4123}
+.effect-patch-job.success span{animation:smooth-patch .62s ease-out both}
+.effect-patch-job.retry span{animation:crumble-patch .55s ease-out both}
+.effect-dye-job.success span{animation:blend-swatches .65s ease-out both}
+.effect-dye-job.retry span{animation:split-swatches .55s ease-out both}
+.effect-touch-up-shop.success span{animation:paint-shine .65s ease-out both}
+.effect-touch-up-shop.retry span{animation:paint-smudge .55s ease-out both}
+.effect-sauce-boss.success span{animation:sauce-pour .55s ease-out both}
+.effect-sauce-boss.retry span{animation:sauce-splash .55s ease-out both}
+@keyframes smooth-patch{from{transform:translateX(-22px) scaleX(.6);opacity:.3}to{transform:none;opacity:1}}
+@keyframes crumble-patch{0%{transform:translateY(-17px) rotate(-18deg)}65%{transform:translateY(3px) rotate(12deg)}100%{transform:none}}
+@keyframes blend-swatches{from{transform:translateX(calc(var(--direction,0)*20px));opacity:.35}to{transform:none;opacity:1}}
+@keyframes split-swatches{0%{transform:translateX(calc(var(--direction,0)*-12px))}55%{transform:translateX(calc(var(--direction,0)*12px)) rotate(calc(var(--direction,0)*20deg))}100%{transform:none}}
+@keyframes paint-shine{0%{transform:translateX(-16px) scale(.5);opacity:.2}62%{transform:translateX(4px) scale(1.25)}100%{transform:none;opacity:1}}
+@keyframes paint-smudge{0%{transform:scaleX(.55) skewX(-18deg)}65%{transform:scaleX(1.3) skewX(12deg)}100%{transform:none}}
+@keyframes sauce-pour{0%{transform:translateY(-22px);opacity:.3}65%{transform:translateY(3px) scaleY(.8)}100%{transform:none;opacity:1}}
+@keyframes sauce-splash{0%{transform:translateY(7px) scale(.55)}55%{transform:translate(calc(var(--direction,0)*12px),-9px) rotate(-15deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.order-effect span{animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand">Mixing Maya: <span>a ratio adventure... All for Benson Boone</span></div><div>Math Arcade</div></header>
+<main id="game"></main>
+<script>
+"use strict";
+const shops = [
+  {name:"Patch Job",unit:"tablespoon",units:"tablespoons",unitShort:"tbsp",icon:"🧱",ingredients:["plaster powder","water"],description:"Mix plaster for wall repairs.",finish:"Patch the wall",orders:[
+    ["Doorknob dent","The door opened with confidence."],["Picture hook holes","I measured with my heart."],["Hallway scuff","The moving box won."],["Bedroom ding","My chair has been making choices."],["Closet corner","I closed the door and called it fixed."],
+    ["Stairwell dent","The furniture was shorter on the website."],["Old shelf holes","The shelf and I agreed to part ways."],["Kitchen nick","I bumped it once. Four separate times."],["Garage corner","The bike has issued no statement."],["Entryway patch","Please make it look like we respect walls."],
+    ["Guest room repair","My aunt is coming. She notices things."],["Window-side ding","The curtain was doing its best to cover it."],["Game room wall","The controller slipped. Allegedly."],["Living room patch","We’re moving the plant that hid this."],["Studio wall","The before photo has been deleted for morale."]
+  ]},
+  {name:"Dye Job",unit:"gram",units:"grams",unitShort:"g",icon:"🎨",ingredients:["berry color","copper color"],description:"Blend hair colors to match swatches.",finish:"Reveal the swatch",orders:[
+    ["First swatch","Cherry cola, but a little less soda."],["Warm berry","My reference photo has twelve filters."],["Soft copper","My mom calls everything auburn."],["Deep berry","I want the color to have a plot twist."],["Photo day","It needs to look good under gym lights. Good luck."],
+    ["Copper blush","My inspiration board is mostly screenshots of screenshots."],["Berry gloss","My group chat voted. Then it voted again."],["Sunset swatch","Like a sunset. A reasonably priced sunset."],["Bold copper","Subtle was never really my thing."],["Warm plum","I got three opinions and chose a fourth."],
+    ["Berry rush","I want a change before I change my mind."],["Autumn swatch","My sweater has been waiting for this moment."],["Stage color","It should show up from the back row."],["Salon showcase","The swatch gets its own tiny spotlight."],["Final sample batch","Everybody wants the color now. I started a problem."]
+  ]},
+  {name:"Touch-Up Shop",unit:"milliliter",units:"milliliters",unitShort:"mL",icon:"🛵",ingredients:["base paint","tint"],description:"Mix paint for custom touch-ups.",finish:"Touch up the panel",orders:[
+    ["Scratched scooter","The scratch was there when I got it. From myself."],["Model car door","The tiny driver had a tiny incident."],["Bike fender","It was a very aggressive bike rack."],["Skate helmet display","It needs to match the board. The board has standards."],["Scooter side panel","Factory red. The factory was my uncle’s garage."],
+    ["Mini truck hood","I painted it at midnight. You can tell."],["Bike frame sample","It’s basically new if you squint."],["Show car panel","Judging starts soon. Please judge gently."],["Model race car","It needs to look faster than it is."],["Scooter demo panel","It’s for a before-and-after video. We have plenty of before."],
+    ["Custom fender","I chose the color from a photo taken in a parking lot."],["Club display car","The club voted for red. Then sent five different reds."],["Matching panels","They’re supposed to look related."],["Showcase touch-up","The judges apparently have eyes."],["Big display batch","The project has entered its matching-paint era."]
+  ]},
+  {name:"Sauce Boss",unit:"tablespoon",units:"tablespoons",unitShort:"tbsp",icon:"🥨",ingredients:["mild sauce","hot sauce"],description:"Blend sauces for snack orders.",finish:"Fill the dipping cups",orders:[
+    ["Pretzel cups","We ordered pretzels and forgot the entire concept of dip."],["Fries for two","They said they weren’t hungry. I ordered extra fries."],["Snack table","The dip needs to do most of the work."],["Game night wings","Everyone claims they can handle heat."],["Sandwich sampler","My little brother will ask if it’s spicy before looking at it."],
+    ["Lunchtime fries","Make enough. They share exactly zero fries."],["Pretzel tray","This is a snack meeting. The meeting is optional."],["Club nachos","The club budget says salsa. My heart says dipping sauce."],["Wing platter","I want a little heat and a lot of attention."],["Team snack order","We lost. Please let the snacks win."],
+    ["Movie night dip","The movie is two hours. The dip will last seven minutes."],["Pop-up sampler","They’ll ask which one is hot while dipping into it."],["Party pretzels","I put ‘light snacks’ on the invite. Nobody believed me."],["Finals snack table","The study group is mostly here for the fries."],["Big wing order","If they ask for extra, please refer them to their own kitchen."]
+  ]}
+];
+const mixArt = {
+  "Patch Job": ["patch-job","Maya smooths the patch flush with the wall.","Maya looks down at a lumpy plaster mix."],
+  "Dye Job": ["dye-job","Maya holds up a swatch that matches the sample.","Maya compares an off-color swatch with the sample."],
+  "Touch-Up Shop": ["touch-up-shop","Maya checks a touch-up that blends into the panel.","Maya spots a mismatched paint patch on the sample panel."],
+  "Sauce Boss": ["sauce-boss","Maya lines up filled dipping cups for the order.","Maya gives the test dip a doubtful look."]
+};
+const levels = ["Guided Mix","On the Job","Running the Shop"];
+// Each batch pays one dollar per unit measured. Keep each level's savings milestone.
+const levelRecipes = [
+  {payout:60,min:6,max:18,maxParts:7},
+  {payout:80,min:9,max:24,maxParts:9},
+  {payout:110,min:12,max:32,maxParts:13}
+];
+const pick = options => options[Math.floor(Math.random()*options.length)];
+function randomRecipes() {
+  return levelRecipes.flatMap(({payout,min,max,maxParts})=>{
+    const batches = Array.from({length:max-min+1},(_,i)=>min+i).map(total=>{
+      const options=[];
+      for (let parts=3;parts<=maxParts;parts++) {
+        // Require a larger batch with whole-number amounts.
+        if (total<2*parts || total%parts!==0) continue;
+        for (let first=1;first<parts;first++) {
+          const second=parts-first;
+          if (greatestCommonDivisor(first,second)===1) options.push([first,second,total]);
+        }
+      }
+      return {total,options};
+    }).filter(batch=>batch.options.length);
+
+    // Track which payouts are possible with each number of jobs left.
+    const possible = [new Set([0])];
+    for (let jobs=1;jobs<=4;jobs++) {
+      possible.push(new Set(batches.flatMap(({total})=>Array.from(possible[jobs-1],sum=>sum+total))));
+    }
+    let remaining=payout;
+    return Array.from({length:5},(_,job)=>{
+      const batch=pick(batches.filter(({total})=>possible[4-job].has(remaining-total)));
+      remaining-=batch.total;
+      return pick(batch.options);
+    });
+  });
+}
+function greatestCommonDivisor(a,b) {
+  while (b!==0) [a,b]=[b,a%b];
+  return a;
+}
+const goal = 250;
+const game = document.querySelector("#game");
+let recipes, shop, index, savings, counts, work, stage, step, timer, delivered;
+const money = value => "$" + value;
+const pause = () => { clearInterval(timer); timer = undefined; };
+function opening(moveFocus=false) {
+  pause();
+  shop = null;
+  savings = 0;
+  index = 0;
+  const cards = shops.map((option,i) => `<button class="choice" data-shop="${i}"><span class="icon" aria-hidden="true">${option.icon}</span><span>${option.name}<span class="small">${option.description}</span></span></button>`).join("");
+  game.innerHTML = `<section class="panel"><h1 tabindex="-1">The concert fund</h1><div class="chat">
+    <p class="bubble"><strong>Maya</strong> Two Benson Boone tickets. $250. My bestie has no idea.</p>
+    <p class="bubble mom"><strong>Mom</strong> Love it. How much do you have saved?</p>
+    <p class="bubble"><strong>Maya</strong> Zero. I’m taking paid jobs. Got any leads?</p>
+    </div><h2>Pick your side hustle</h2><div class="choices">${cards}</div></section>`;
+  game.querySelectorAll("[data-shop]").forEach(button => button.onclick = () => {
+    shop = shops[Number(button.dataset.shop)];
+    recipes = randomRecipes();
+    startJob();
+  });
+  if (moveFocus) game.querySelector("h1").focus();
+}
+function startJob() {
+  counts = [0,0];
+  work = [];
+  delivered = false;
+  stage = index < 10 ? "equation" : "ratio";
+  step = 0;
+  renderJob(true);
+}
+function recipe() {
+  const [a,b,total] = recipes[index];
+  const parts = a+b;
+  const first = a*total/parts;
+  return {a,b,total,parts,first,second:total-first};
+}
+function meter() {
+  return `<section class="meter"><div class="meter-label"><strong>Concert savings</strong><strong>${money(savings)} / ${money(goal)}</strong></div><progress value="${savings}" max="${goal}" aria-label="Concert savings"></progress></section>`;
+}
+function amount(value) {
+  return `${value} ${value===1 ? shop.unit : shop.units}`;
+}
+function bench(showFractions, showVessel) {
+  return `<section class="bench" aria-label="Mix station"><h2>Mix station</h2>
+    ${showVessel ? '<div class="vessel" aria-hidden="true"><div class="layer a" id="layer0"></div><div class="layer b" id="layer1"></div></div>' : ''}
+    ${shop.ingredients.map((ingredient,i)=>`<div class="count"><span class="ingredient-${i ? "b" : "a"}"><span class="swatch ${i ? "b" : "a"}" aria-hidden="true"></span>${ingredient} <strong id="count${i}">0</strong></span>
+      <span><button type="button" class="secondary" data-add="-1" data-ingredient="${i}" aria-label="Remove one ${shop.unit} of ${ingredient}">−</button>
+      <button type="button" class="secondary" data-add="1" data-ingredient="${i}" aria-label="Add one ${shop.unit} of ${ingredient}">+</button></span></div>`).join("")}
+    <p id="mix-summary" class="status" role="status"></p>${showFractions ? '<p id="live-fractions"></p>' : ''}</section>`;
+}
+function updateBench() {
+  const current = counts[0]+counts[1];
+  const {a,b,total,parts} = recipe();
+  for (let i=0;i<2;i++) {
+    document.querySelector("#count"+i).textContent=`${counts[i]} ${shop.unitShort}`;
+    const layer = document.querySelector("#layer"+i);
+    if (layer) layer.style.height=(100*counts[i]/total)+"%";
+  }
+  document.querySelectorAll("[data-add]").forEach(button => {
+    button.disabled = stage==="demo";
+    button.setAttribute("aria-disabled",String(stage==="demo" ||
+      (Number(button.dataset.add)<0 ? counts[Number(button.dataset.ingredient)]===0 : current===total)));
+  });
+  const summary = document.querySelector("#mix-summary");
+  summary.textContent = `${current} / ${total} ${shop.unitShort}`;
+  const live = document.querySelector("#live-fractions");
+  if (live) {
+    const match = a*current === counts[0]*parts;
+    const sign = match ? "=" : "≠";
+    live.innerHTML = current ? `<strong class="ingredient-a">${shop.ingredients[0]}: ${counts[0]}/${current} ${sign} ${a}/${parts}</strong> · <strong class="ingredient-b">${shop.ingredients[1]}: ${counts[1]}/${current} ${sign} ${b}/${parts}</strong>` : "The mix is empty. Its fractions are undefined.";
+    if (current && match && current<total) summary.textContent += " · Right ratio. Keep filling.";
+  }
+}
+function slots() {
+  const input = (name,label) => `<label>${label}<input name="${name}" maxlength="48" autocomplete="off" spellcheck="false"></label>`;
+  return `<div class="fractions"><div class="fraction">${input("a","First ingredient parts")}<hr>${input("parts","Total recipe parts")}</div><strong>=</strong><div class="fraction">${input("x",`First ingredient (${shop.unitShort})`)}<hr>${input("total",`Total amount (${shop.unitShort})`)}</div></div>`;
+}
+function task(level) {
+  const ingredient = shop.ingredients[0];
+  const second = shop.ingredients[1];
+  if (stage==="demo") return `<h2 tabindex="-1" id="task-title">Watch the solution</h2><p class="solution-progress" id="solution-progress"></p><div id="steps"></div><div class="actions"><button class="secondary" id="replay">Replay</button><button class="secondary" id="back-step">Previous step</button><button class="secondary" id="step">Next step</button><button id="begin-mix" hidden>Mix the order</button></div>`;
+  if (stage==="mix") return `<h2 tabindex="-1" id="task-title">Mix and deliver</h2><p>${work.slice(-2).join(" · ")}</p><p>Add both ingredients, then complete the order.</p><button id="deliver">${shop.finish}</button><p class="status" id="feedback" role="status"></p><div id="retry-art" hidden></div>`;
+  const prompts = {
+    ratio:["Write the ratio",`${ingredient} to ${second}`],
+    equation:["Write the proportion","Full equation"],
+    first:["Solve for x",`${ingredient} (${shop.unitShort})`],
+    second:["Find the second amount",`${second} (${shop.unitShort})`]
+  };
+  const [title,label]=prompts[stage];
+  const chunk=level===2 ? `<p class="small">Step ${["ratio","equation","first","second"].indexOf(stage)+1} of 4</p>` : "";
+  const setupHelp=level<2 && stage==="equation";
+  return `${chunk}<h2 tabindex="-1" id="task-title">${title}</h2>${work.length ? `<ol class="work">${work.map(line=>`<li>${line}</li>`).join("")}</ol>` : ""}
+    ${stage==="equation" ? `<p>${level===0 ? `Use equivalent fractions, or put <strong>x</strong> over the total amount in ${shop.units}.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}</p>` : ""}
+    <form id="answer">${setupHelp ? slots() : `<label>${label}<input name="response" maxlength="48" autocomplete="off" spellcheck="false" ${stage==="first" || stage==="second" ? 'inputmode="numeric"' : ''}></label>`}
+    <div class="actions"><button type="submit">Check answer</button>${setupHelp ? '<button type="button" class="secondary" id="hint">Setup hint</button>' : ''}</div>
+    <p id="feedback" class="status" role="status"></p></form><div id="retry-art" hidden></div>`;
+}
+function introArtPlaceholder(title) {
+  const [slug]=mixArt[shop.name];
+  return `<div class="mix-art intro-art" data-art-slot="${slug}-job-${index+1}-intro" aria-hidden="true">
+    <div class="intro-characters"><span class="intro-customer">🧑</span><span class="intro-problem">${shop.icon}</span></div>
+    <strong>${title}</strong>
+  </div>`;
+}
+function renderJob(focus=false) {
+  const level = Math.floor(index/5);
+  const [title,quote]=shop.orders[index];
+  const {a,b,total}=recipe();
+  const visibleBench=level===0 || stage==="mix";
+  game.innerHTML = `${meter()}<section class="panel"><div class="meta"><span>${shop.name} · Level ${level+1} · ${levels[level]}</span><span>Job ${index%5+1} of 5</span><span class="pay">Pays ${money(total)}</span></div>
+    <h1 tabindex="-1">${title}</h1>${work.length===0 ? introArtPlaceholder(title) : ""}<p class="bubble"><strong>Customer</strong> “${quote}”</p>
+    <p class="receipt">Use <strong class="ingredient-a">${a} ${a===1 ? "part" : "parts"} ${shop.ingredients[0]}</strong> for every <strong class="ingredient-b">${b} ${b===1 ? "part" : "parts"} ${shop.ingredients[1]}</strong>. Measure <strong>${amount(total)} of ingredients in all</strong>.</p></section>
+    <div class="workspace ${stage==="demo" ? "walkthrough" : visibleBench ? "" : "single"}">${stage!=="demo" && visibleBench ? bench(level===0, level<2) : ""}<section class="panel">${task(level)}</section>${stage==="demo" ? bench(true,true) : ""}</div>`;
+  if (visibleBench) {
+    updateBench();
+    game.querySelectorAll("[data-add]").forEach(button => button.onclick=()=>{
+      if (button.getAttribute("aria-disabled")==="true") return;
+      counts[Number(button.dataset.ingredient)] += Number(button.dataset.add);
+      updateBench();
+      const retryArt = document.querySelector("#retry-art");
+      if (retryArt && !retryArt.hidden) {
+        retryArt.hidden = true;
+        feedback("");
+      }
+    });
+  }
+  const form = document.querySelector("#answer");
+  if (form) form.onsubmit=event=>{
+    event.preventDefault();
+    const read = name => (form.elements.namedItem(name)?.value ?? "").trim().toLowerCase();
+    checkAnswer(read,level);
+  };
+  const hint=document.querySelector("#hint");
+  if (hint) hint.onclick=()=> feedback("Both fractions compare the first ingredient to the whole mix. Add both recipe parts for the first denominator.");
+  if (stage==="demo") {
+    drawSteps();
+    watchSolution();
+    document.querySelector("#replay").onclick=()=>{
+      step=0;
+      drawSteps();
+      watchSolution();
+    };
+    document.querySelector("#back-step").onclick=()=>{
+      pause();
+      step=Math.max(step-1,0);
+      drawSteps();
+    };
+    document.querySelector("#step").onclick=()=>{
+      pause();
+      step=Math.min(step+1,3);
+      drawSteps();
+    };
+    document.querySelector("#begin-mix").onclick=()=>advance("mix");
+  }
+  if (stage==="mix") document.querySelector("#deliver").onclick=deliver;
+  if (focus) game.querySelector(focus==="task" ? "#task-title" : "h1").focus();
+}
+function feedback(message) {
+  document.querySelector("#feedback").textContent=message;
+}
+function advance(next) {
+  pause();
+  stage=next;
+  renderJob("task");
+}
+function fractionMatches(top,bottom,a,parts) {
+  return /^\d+$/.test(top) && /^\d+$/.test(bottom) && BigInt(bottom)>0n &&
+    BigInt(top)*BigInt(parts)===BigInt(bottom)*BigInt(a);
+}
+function equationMatches(value,{a,parts,total}) {
+  const match=/^(x|\d+)\/(\d+)=(x|\d+)\/(\d+)$/.exec(value);
+  if (!match) return false;
+  const [,left,leftBottom,right,rightBottom]=match;
+  // Accept either side order and equivalent numerical fractions.
+  return (left==="x" && Number(leftBottom)===total && fractionMatches(right,rightBottom,a,parts)) ||
+    (right==="x" && Number(rightBottom)===total && fractionMatches(left,leftBottom,a,parts));
+}
+function checkAnswer(read,level) {
+  const {a,b,parts,total,first,second}=recipe();
+  const raw=read("response");
+  const response=raw.replace(/\s*([:/=])\s*/g,"$1");
+  const [ingredient,other]=shop.ingredients;
+  const separateAmounts=[`${amount(first)} of ${ingredient}`,`${amount(second)} of ${other}`];
+  if (stage==="ratio") {
+    const match=/^(\d+)[:/](\d+)$/.exec(response);
+    if (!match || BigInt(match[1])===0n || BigInt(match[1])*BigInt(b)!==BigInt(match[2])*BigInt(a)) return showMixRetry("Try again.");
+    work.push(`Ratio · ${match[1]}:${match[2]}`);
+    return advance("equation");
+  }
+  if (stage==="equation") {
+    if (level===2) {
+      if (!equationMatches(response,{a,parts,total})) return showMixRetry("Try again.");
+      work.push(response);
+    } else {
+      const top=read("a"), bottom=read("parts");
+      if (!fractionMatches(top,bottom,a,parts)) {
+        return showMixRetry("Check the recipe fraction. Compare the first ingredient with the total recipe parts.");
+      }
+      const numerator = read("x"), denominator = read("total");
+      if (level===0 && numerator!=="x") {
+        if (!fractionMatches(numerator,denominator,a,parts)) {
+          return showMixRetry("The two fractions must show the same share of the first ingredient.");
+        }
+      } else {
+        if (numerator!=="x") return showMixRetry(`Use x for the unknown amount in ${shop.units}.`);
+        if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
+          return showMixRetry("Use the total amount in the order for the second denominator.");
+        }
+      }
+      work.push(`${top}/${bottom} = ${numerator}/${denominator}`);
+    }
+    if (level===0) {
+      work.push(...separateAmounts);
+      step=0;
+      return advance("demo");
+    }
+    return advance("first");
+  }
+  const expected=stage==="first" ? first : second;
+  if (!/^\d+$/.test(response) || Number(response)!==expected) {
+    if (level===2) return showMixRetry("Try again.");
+    return showMixRetry(stage==="first" ? "Try multiplying both sides by the total batch size." : "Subtract the first ingredient from the total batch size.");
+  }
+  work.push(separateAmounts[stage==="first" ? 0 : 1]);
+  advance(stage==="first" ? "second" : "mix");
+}
+function drawSteps() {
+  const {a:top,parts:bottom,total,first,second}=recipe();
+  const [ingredient,other]=shop.ingredients;
+  const fraction=(numerator,denominator)=>`<span class="stack"><span class="ingredient-a">${numerator}</span><span>${denominator}</span></span>`;
+  const equation=(content,label)=>`<div class="solution-equation" role="math" aria-label="${label}"><span style="display:contents" aria-hidden="true">${content}</span></div>`;
+  const multiplier=`<span class="factor">${total}</span>`;
+  const known=fraction(top,bottom);
+  const unknown=fraction("x",total);
+  const product=BigInt(top)*BigInt(total);
+  const cards=[
+    ["Compare recipe to batch",equation(`${known} = ${unknown}`,`${top} over ${bottom} equals x over ${total}`),
+      `Both fractions show the share of <strong class="ingredient-a">${ingredient}</strong>. Maya measures <strong>${amount(total)}</strong> of ingredients in all, and <strong class="ingredient-a">x</strong> is the amount of ${ingredient}. <strong>To SOLVE means to ISOLATE: get the variable alone.</strong>`],
+    ["Multiply both sides",equation(`<span class="math-group">${multiplier} × ${known}</span> = <span class="math-group">${unknown} × ${multiplier}</span>`,`${total} times ${top} over ${bottom} equals x over ${total} times ${total}`),
+      `<strong>Multiply both sides by ${total}. Multiplication is the inverse of division, so multiplying by ${total} undoes dividing by ${total} and leaves x alone.</strong>`],
+    ["Find the first ingredient",equation(`${fraction(product,bottom)} = <span class="ingredient-a">x</span> = <span class="ingredient-a">${first}</span>`,`${product} divided by ${bottom} equals x, which equals ${first}`),
+      `<strong>x is alone! We found the amount Maya needs.</strong>`],
+    ["Find the second ingredient",equation(`<span class="math-group">${total} − <span class="ingredient-a">${first}</span></span> = <span class="ingredient-b">${second}</span>`,`${total} minus ${first} equals ${second}`),
+      `Subtract the amount of <strong class="ingredient-a">${ingredient}</strong> from the total. <strong class="solution-answer ingredient-b">We need ${amount(second)} of ${other}.</strong>`]
+  ];
+  const [title,math,description]=cards[step];
+  const goal = step===cards.length-1
+    ? `Find how many ${shop.units} of ${other} we need.`
+    : `Get x alone to find how much ${ingredient} we need.`;
+  document.querySelector("#solution-progress").textContent=`Step ${step+1} of ${cards.length}`;
+  const celebration = step===2 ? `<div class="solution-win">
+    <div class="win-sparkles" aria-hidden="true"><span>✨</span><span>🎉</span><span>✨</span></div>
+    <strong>Add ${amount(first)} of ${ingredient}!</strong>
+    <p>That’s how much Maya needs for this order.</p>
+  </div>` : "";
+  document.querySelector("#steps").innerHTML=`<article class="solution-card is-new"><div class="solution-heading"><h3>${title}</h3><strong class="solve-goal">Goal: ${goal}</strong></div>${math}<p>${description}</p>${celebration}</article>`;
+  document.querySelector("#back-step").disabled=step===0;
+  document.querySelector("#step").disabled=step===cards.length-1;
+  document.querySelector("#begin-mix").hidden=step!==cards.length-1;
+}
+function watchSolution() {
+  pause();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  timer=setInterval(()=>{
+    step++;
+    drawSteps();
+    if (step===3) pause();
+  },4200);
+}
+const orderEffects = {
+  "patch-job": {success:["✦","🧱","✧"], retry:["▪","🧱","▪"]},
+  "dye-job": {success:["🟣","🎨","🟣"], retry:["🟣","🎨","🟠"]},
+  "touch-up-shop": {success:["✧","🛵","✦"], retry:["╱","🛵","╱"]},
+  "sauce-boss": {success:["💧","🥣","💧"], retry:["💦","🥣","💦"]}
+};
+function orderEffect(outcome) {
+  const [slug] = mixArt[shop.name];
+  const symbols = orderEffects[slug][outcome];
+  return `<div class="order-effect effect-${slug} ${outcome}" aria-hidden="true">${symbols.map(symbol => `<span>${symbol}</span>`).join("")}</div>`;
+}
+function showMixRetry(message) {
+  feedback(message);
+  const slot = document.querySelector("#retry-art");
+  slot.innerHTML = orderEffect("retry");
+  slot.hidden = false;
+}
+function deliver() {
+  if (delivered) return;
+  const {total,first,second}=recipe();
+  if (counts[0]+counts[1]!==total) return showMixRetry(index>=10 ? "Try again." : `This order needs ${amount(total)} of ingredients in all.`);
+  if (counts[0]!==first || counts[1]!==second) return showMixRetry(index>=10 ? "Try again." : "The total is right. Check the amount of each ingredient.");
+  delivered=true;
+  savings+=total;
+  const final=index===recipes.length-1;
+  const milestone=index===4 ? ["Five jobs down. I’ve made sixty bucks.","Look at you. Last week you asked me to Venmo you for a pretzel."]
+    : index===9 ? ["The service fee has a service fee.","Did either fee offer to help you with the jobs?"] : null;
+  const reaction={
+    "Patch Job":["Wall patched","Great. Now it looks like I’ve always respected this wall."],
+    "Dye Job":["Swatch revealed","That’s the color. My screenshot is finally useful."],
+    "Touch-Up Shop":["Paint matched","Wow. You can barely tell I owned this before today."],
+    "Sauce Boss":["Dipping cups filled","Excellent. I’ve already told everyone this batch is mine."]
+  }[shop.name];
+  game.innerHTML=`${meter()}<section class="panel"><div class="meta"><span>${shop.name}</span><span class="pay">+${money(total)}</span></div>
+  <div class="result-layout"><div class="result-copy"><h1 tabindex="-1">${reaction[0]}</h1><div class="chat"><p class="bubble"><strong>Customer</strong> ${reaction[1]}</p>
+  ${milestone ? `<p class="bubble"><strong>Maya</strong> ${milestone[0]}</p><p class="bubble mom"><strong>Mom</strong> ${milestone[1]}</p>` : ""}</div>
+  <button id="next">${final ? "Buy the tickets" : milestone ? "Start Level "+(Math.floor(index/5)+2) : "Next order"}</button></div><div class="order-result">${orderImage("after")}${orderEffect("success")}</div></div></section>`;
+  document.querySelector("h1").focus();
+  document.querySelector("#next").onclick=()=>{
+    if (final) return reveal();
+    index++;
+    startJob();
+  };
+}
+function reveal() {
+  game.innerHTML=`${meter()}<section class="panel"><h1 tabindex="-1">The Hanukkah surprise</h1><p>Maya hands her bestie an envelope. Inside are two Benson Boone tickets.</p>
+  <div class="chat"><p class="bubble"><strong>Maya</strong> Happy Hanukkah.</p><p class="bubble mom"><strong>Bestie</strong> BENSON BOONE?!</p></div>
+  <button id="concert">Go to the concert</button></section>`;
+  document.querySelector("h1").focus();
+  document.querySelector("#concert").onclick=concert;
+}
+function concert() {
+  game.innerHTML=`<section class="panel end"><div class="icon" aria-hidden="true">🎤 ✦ 🎟️</div><h1 tabindex="-1">Tonight · Benson Boone</h1>
+  <p>Fifteen jobs. Two tickets. Maya and her bestie are in their seats.</p>
+  <div class="chat"><p class="bubble"><strong>Bestie</strong> I’ve been practicing my backflip.</p>
+  <p class="bubble mom"><strong>Maya</strong> We paid for two seats. Please remain in yours.</p></div>
+  <button class="secondary" id="restart">Play again</button></section>`;
+  document.querySelector("h1").focus();
+  document.querySelector("#restart").onclick=()=>opening(true);
+}
+
+function orderImage(moment) {
+  const order = String(index + 1).padStart(2, '0');
+  const title = shop.orders[index][0];
+  const alt = title + (moment === 'before' ? ' before mixing' : ' after completing the order');
+  const [slug] = mixArt[shop.name];
+  const artName = slug === 'patch-job' ? 'patch' : slug;
+  return '<img class="maya-scene ' + moment + '" src="mixing-maya-art/' + artName + '-' +
+    order + '-' + moment + '.webp" alt="' + alt + '">';
+}
+
+introArtPlaceholder = function() {
+  return orderImage('before');
+};
+
+const originalOpening = opening;
+opening = function(moveFocus = false) {
+  originalOpening(moveFocus);
+  const outfits = ['patch', 'dye', 'touch-up', 'sauce'];
+  game.querySelectorAll('[data-shop] .icon').forEach(icon => {
+    const outfit = outfits[Number(icon.closest('[data-shop]').dataset.shop)];
+    const image = document.createElement('img');
+    image.className = 'maya-choice-art';
+    image.alt = '';
+    image.src = 'mixing-maya-art/outfit-' + outfit + '.webp';
+    icon.replaceWith(image);
+  });
+};
+
+opening();
+</script>
+</body>
+</html>
