@@ -147,6 +147,18 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .meter-milestone:last-child::before{margin-right:0}
 .meter-milestone.reached{color:#256145}
 .meter-milestone strong{display:block;margin-top:2px}
+
+.level-transition{max-width:none}
+.level-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.level-celebration{width:100%;height:auto;display:block;border-radius:14px}
+.level-example{background:#f2e8f7;border-radius:14px;padding:16px;min-width:0}
+.level-example h2{margin-bottom:.4rem}
+.level-example-frame{min-height:8em}
+.level-example-frame p{margin:0 0 .55em}
+.level-example-math{font-size:clamp(1.15rem,3vw,1.6rem);font-weight:850;line-height:1.4}
+.level-example-enter{animation:solution-in .38s ease-out both}
+@media(max-width:660px){.level-preview{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.level-example-enter{animation:none}}
 </style>
 </head>
 <body>
@@ -568,6 +580,18 @@ function levelTwoIntro() {
       <div><strong>${shop.name}</strong><h1 tabindex="-1">Level 1 complete!</h1></div>
     </header>
     <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
+    <div class="level-preview">
+      <img class="level-celebration" src="mixing-maya-art/level-1-${outfit}.webp" alt="Maya celebrates finishing her first five ${shop.name} orders." width="720" height="480">
+      <section class="level-example" aria-labelledby="example-title">
+        <h2 id="example-title">Watch a practice proportion</h2>
+        <p>Recipe: 2 parts ${first} to 1 part ${second}. Make 12 ${shop.units} total.</p>
+        <div id="level-example-frame" class="level-example-frame" aria-live="polite"></div>
+        <div class="actions">
+          <button id="example-replay" class="secondary" type="button">Play example</button>
+          <button id="example-next" class="secondary" type="button">Next step</button>
+        </div>
+      </section>
+    </div>
     <div class="level-guide">
       <h2>Level 2 · On the Job</h2>
       <p>In Level 1, you could watch the game solve the proportion and see the mix as you worked. In Level 2, you still get the fraction boxes and a setup hint. Now you find both amounts yourself. The mix station opens after you solve.</p>
@@ -581,11 +605,50 @@ function levelTwoIntro() {
     <button id="begin-level-two" type="button">Start Level 2</button>
   </section>`;
   game.querySelector("h1").focus();
+  setupLevelExample(first, second);
   game.querySelector("#begin-level-two").onclick = event => {
     event.currentTarget.disabled = true;
     index++;
     startJob();
   };
+}
+function setupLevelExample(first, second) {
+  const frames = [
+    ["2/3 = x/12", "Add 2 + 1 to get 3 recipe parts. Use x for the amount of " + first + "."],
+    ["12 × (2/3) = 12 × (x/12)", "Multiply both sides by 12 to get x alone."],
+    ["8 = x", "You need " + amount(8) + " of " + first + "."],
+    ["12 − 8 = 4", "You need " + amount(4) + " of " + second + "."]
+  ];
+  const frame = game.querySelector("#level-example-frame");
+  const next = game.querySelector("#example-next");
+  const replay = game.querySelector("#example-replay");
+  let current = 0;
+  let playback;
+  const draw = () => {
+    const [math, explanation] = frames[current];
+    frame.innerHTML = `<div class="level-example-enter"><p class="small">Step ${current+1} of ${frames.length}</p><p class="level-example-math">${math}</p><p>${explanation}</p></div>`;
+    next.disabled = current === frames.length - 1;
+  };
+  replay.onclick = () => {
+    clearInterval(playback);
+    current = 0;
+    draw();
+    replay.textContent = "Replay example";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    playback = setInterval(() => {
+      if (!frame.isConnected) return clearInterval(playback);
+      current++;
+      draw();
+      if (next.disabled) clearInterval(playback);
+    }, 3800);
+  };
+  next.onclick = () => {
+    clearInterval(playback);
+    current++;
+    draw();
+    replay.textContent = "Replay example";
+  };
+  draw();
 }
 function reveal() {
   game.innerHTML=`${meter()}<section class="panel"><h1 tabindex="-1">The Hanukkah surprise</h1><p>Maya hands her bestie an envelope. Inside are two Benson Boone tickets.</p>
