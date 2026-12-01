@@ -161,6 +161,12 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 .reference-notes p{font-size:1.1rem}
 .reference-link{display:inline-block;padding:12px 16px;border-radius:12px;background:var(--accent);color:#fff;font-size:clamp(1.1rem,3vw,1.35rem);font-weight:850;text-decoration:underline}
 .reference-preview{display:block;width:100%;max-width:760px;height:auto;margin:16px auto 0;border:1px solid var(--line);border-radius:12px}
+
+.level-intro-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(12px,3vw,24px)}
+.level-intro-columns .level-guide{margin:0}
+.reference-preview{max-width:620px}
+#begin-level-two{margin-top:16px}
+@media(max-width:650px){.level-intro-columns{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -589,6 +595,7 @@ function levelTwoIntro() {
       </div>
     </section>
     <p><strong>5 orders delivered.</strong> Maya has saved <strong>${money(savings)}</strong> for the concert.</p>
+    <div class="level-intro-columns">
     <img class="level-celebration" src="mixing-maya-art/level-1-${outfit}.webp" alt="Maya celebrates finishing her first five ${shop.name} orders." width="720" height="480">
     <div class="level-guide">
       <h2>Level 2 · On the Job</h2>
@@ -599,13 +606,13 @@ function levelTwoIntro() {
         <li><strong>Mix and deliver.</strong> Add both amounts at the mix station.</li>
       </ol>
     </div>
-    <button id="begin-level-two" type="button">Start Level 2</button>
+    </div>
     <section class="reference-notes" aria-labelledby="reference-title">
       <h2 id="reference-title">Proportion notes and examples</h2>
       <a class="reference-link" href="Proportion_Quick_Reference.pdf" target="_blank" rel="noopener">Open printable PDF in a new tab</a>
-      <p>Keep the notes open while you play, or print a copy.</p>
-      <img class="reference-preview" src="Proportion_Quick_Reference_Preview.png" alt="Worked example: 4 parts pink to 3 parts white makes 7 total parts. Set 4/7 equal to x/35 and multiply both sides by 35. A 35-cup batch needs 20 cups of pink paint." loading="lazy">
+      <img class="reference-preview" src="Proportion_Quick_Reference_Preview.png" alt="Four sevenths equals x over 35. Multiply both sides by 35. The result is 20 equals x." loading="lazy">
     </section>
+    <button id="begin-level-two" type="button">Start Level 2</button>
   </section>`;
   game.querySelector("h1").focus();
   game.querySelector("#begin-level-two").onclick = event => {
