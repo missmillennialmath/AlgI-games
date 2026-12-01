@@ -168,6 +168,9 @@ form .actions{margin-top:12px}.work{padding-left:22px}.math{font:700 1.15rem ui-
 #begin-level-two{margin-top:16px}
 @media(max-width:650px){.level-intro-columns{grid-template-columns:1fr}}
 .fixed-numerator{display:grid;font-weight:650}.fixed-numerator span{display:grid;place-items:center;min-height:44px;background:#f2e8f7;border-radius:8px;font-size:1.25rem}
+
+.multiplier-equation,.solve-answer{display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,14px);flex-wrap:wrap;margin:14px 0;font-size:clamp(1rem,3vw,1.6rem)}
+.multiplier-equation input,.solve-answer input{width:clamp(44px,12vw,110px);margin:0;text-align:center}
 </style>
 </head>
 <body>
@@ -273,7 +276,7 @@ function startJob() {
   counts = [0,0];
   work = [];
   delivered = false;
-  stage = index < 10 ? "equation" : "ratio";
+  stage = "equation";
   step = 0;
   renderJob(true);
 }
@@ -333,8 +336,15 @@ function updateBench() {
 function slots(level) {
   const input = (name,label) => `<label>${label}<input name="${name}" maxlength="48" autocomplete="off" spellcheck="false"></label>`;
   const label = `First ingredient (${shop.unitShort})`;
-  const top = level===1 ? `<div class="fixed-numerator"><strong>${label}</strong><span>x</span></div>` : input("x",label);
+  const top = level>0 ? `<div class="fixed-numerator"><strong>${label}</strong><span>x</span></div>` : input("x",label);
   return `<div class="fractions"><div class="fraction">${input("a","First ingredient parts")}<hr>${input("parts","Total recipe parts")}</div><strong>=</strong><div class="fraction">${top}<hr>${input("total",`Total amount (${shop.unitShort})`)}</div></div>`;
+}
+function multiplierSlots() {
+  const [left,right] = work[0].split(" = ").map(value => value.split("/"));
+  const fraction = ([top,bottom]) => `<span class="stack"><span>${top}</span><span>${bottom}</span></span>`;
+  const input = side => `<input name="factor-${side}" aria-label="${side} side multiplier" maxlength="48" autocomplete="off" inputmode="numeric">`;
+  return `<p>Fill in the number you will multiply by on each side.</p>
+    <div class="multiplier-equation">${input("Left")}<span>×</span>${fraction(left)}<strong>=</strong>${fraction(right)}<span>×</span>${input("Right")}</div>`;
 }
 function task(level) {
   const ingredient = shop.ingredients[0];
@@ -342,18 +352,22 @@ function task(level) {
   if (stage==="demo") return `<h2 tabindex="-1" id="task-title">Watch the solution</h2><p class="solution-progress" id="solution-progress"></p><div id="steps"></div><div class="actions"><button class="secondary" id="replay">Replay</button><button class="secondary" id="back-step">Previous step</button><button class="secondary" id="step">Next step</button><button id="begin-mix" hidden>Mix the order</button></div>`;
   if (stage==="mix") return `<h2 tabindex="-1" id="task-title">Mix and deliver</h2><p>${work.slice(-2).join(" · ")}</p><p>Add both ingredients, then complete the order.</p><button id="deliver">${shop.finish}</button><p class="status" id="feedback" role="status"></p><div id="retry-art" hidden></div>`;
   const prompts = {
-    ratio:["Write the ratio",`${ingredient} to ${second}`],
+    multiply:["Multiply both sides",""],
     equation:["Write the proportion","Full equation"],
     first:["Solve for x",`${ingredient} (${shop.unitShort})`],
     second:["Find the second amount",`${second} (${shop.unitShort})`]
   };
   const [title,label]=prompts[stage];
-  const chunk=level===2 ? `<p class="small">Step ${["ratio","equation","first","second"].indexOf(stage)+1} of 4</p>` : "";
-  const setupHelp=level<2 && stage==="equation";
+  const chunk=level===2 ? `<p class="small">Step ${["equation","multiply","first","second"].indexOf(stage)+1} of 4</p>` : "";
+  const setupHelp=stage==="equation";
+  const numericInput = `<input name="response" aria-label="${label}" maxlength="48" autocomplete="off" inputmode="numeric">`;
+  const fields = setupHelp ? slots(level) : stage==="multiply" ? multiplierSlots() :
+    level===2 && stage==="first" ? `<div class="solve-answer"><strong>x =</strong>${numericInput}<span>${shop.unitShort}</span></div>` :
+    `<label>${label}${numericInput}</label>`;
   return `${chunk}<h2 tabindex="-1" id="task-title">${title}</h2>${work.length ? `<ol class="work">${work.map(line=>`<li>${line}</li>`).join("")}</ol>` : ""}
-    ${stage==="equation" ? `<p>${level===0 ? `Put the total amount for this order under the second fraction. Use <strong>x</strong> or the first ingredient amount on top.` : `${level===1 ? `<strong>x</strong> stands for the amount of ${ingredient} in ${shop.units}. Fill in the other three boxes.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}.`}`}</p>` : ""}
-    <form id="answer">${setupHelp ? slots(level) : `<label>${label}<input name="response" maxlength="48" autocomplete="off" spellcheck="false" ${stage==="first" || stage==="second" ? 'inputmode="numeric"' : ''}></label>`}
-    <div class="actions"><button type="submit">Check answer</button>${setupHelp ? '<button type="button" class="secondary" id="hint">Setup hint</button>' : ''}</div>
+    ${stage==="equation" ? `<p>${level===0 ? `Put the total amount for this order under the second fraction. Use <strong>x</strong> or the first ingredient amount on top.` : `${level===1 ? `<strong>x</strong> stands for the amount of ${ingredient} in ${shop.units}. Fill in the other three boxes.` : `<strong>x</strong> = amount of ${ingredient} in ${shop.units}. Fill in the three blank boxes.`}`}</p>` : ""}
+    <form id="answer">${fields}
+    <div class="actions"><button type="submit">Check answer</button>${setupHelp && level<2 ? '<button type="button" class="secondary" id="hint">Setup hint</button>' : ''}</div>
     <p id="feedback" class="status" role="status"></p></form><div id="retry-art" hidden></div>`;
 }
 function introArtPlaceholder(title) {
@@ -429,55 +443,42 @@ function fractionMatches(top,bottom,a,parts) {
   return /^\d+$/.test(top) && /^\d+$/.test(bottom) && BigInt(bottom)>0n &&
     BigInt(top)*BigInt(parts)===BigInt(bottom)*BigInt(a);
 }
-function equationMatches(value,{a,parts,total}) {
-  const match=/^(x|\d+)\/(\d+)=(x|\d+)\/(\d+)$/.exec(value);
-  if (!match) return false;
-  const [,left,leftBottom,right,rightBottom]=match;
-  // Accept either side order and equivalent numerical fractions.
-  return (left==="x" && Number(leftBottom)===total && fractionMatches(right,rightBottom,a,parts)) ||
-    (right==="x" && Number(rightBottom)===total && fractionMatches(left,leftBottom,a,parts));
-}
 function checkAnswer(read,level) {
-  const {a,b,parts,total,first,second}=recipe();
-  const raw=read("response");
-  const response=raw.replace(/\s*([:/=])\s*/g,"$1");
+  const {a,parts,total,first,second}=recipe();
+  const response=read("response");
   const [ingredient,other]=shop.ingredients;
   const separateAmounts=[`${amount(first)} of ${ingredient}`,`${amount(second)} of ${other}`];
-  if (stage==="ratio") {
-    const match=/^(\d+)[:/](\d+)$/.exec(response);
-    if (!match || BigInt(match[1])===0n || BigInt(match[1])*BigInt(b)!==BigInt(match[2])*BigInt(a)) return showMixRetry("Try again.");
-    work.push(`Ratio · ${match[1]}:${match[2]}`);
-    return advance("equation");
+  if (stage==="multiply") {
+    const left = read("factor-Left"), right = read("factor-Right");
+    if (![left,right].every(value => /^\d+$/.test(value) && Number(value)===total)) {
+      return showMixRetry("Multiply both sides by the number below x.");
+    }
+    return advance("first");
   }
   if (stage==="equation") {
-    if (level===2) {
-      if (!equationMatches(response,{a,parts,total})) return showMixRetry("Try again.");
-      work.push(response);
-    } else {
-      const top=read("a"), bottom=read("parts");
-      if (!fractionMatches(top,bottom,a,parts)) {
-        return showMixRetry("Check the recipe fraction. Compare the first ingredient with the total recipe parts.");
-      }
-      const numerator = level===1 ? "x" : read("x"), denominator = read("total");
-      if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
-        return showMixRetry(`Put ${total}, the total amount in this order, under the second fraction.`);
-      }
-      if (numerator!=="x") {
-        if (!fractionMatches(numerator,denominator,a,parts)) {
-          return showMixRetry("The two fractions must show the same share of the first ingredient.");
-        }
-        if (BigInt(bottom)===BigInt(denominator)) {
-          return showMixRetry("Use x on the new batch side, or use the recipe parts on the first side.");
-        }
-      }
-      work.push(`${top}/${bottom} = ${numerator}/${denominator}`);
+    const top=read("a"), bottom=read("parts");
+    if (!fractionMatches(top,bottom,a,parts)) {
+      return showMixRetry("Check the recipe fraction. Compare the first ingredient with the total recipe parts.");
     }
+    const numerator = level>0 ? "x" : read("x"), denominator = read("total");
+    if (!/^\d+$/.test(denominator) || Number(denominator)!==total) {
+      return showMixRetry(`Put ${total}, the total amount in this order, under the second fraction.`);
+    }
+    if (numerator!=="x") {
+      if (!fractionMatches(numerator,denominator,a,parts)) {
+        return showMixRetry("The two fractions must show the same share of the first ingredient.");
+      }
+      if (BigInt(bottom)===BigInt(denominator)) {
+        return showMixRetry("Use x on the new batch side, or use the recipe parts on the first side.");
+      }
+    }
+    work.push(`${top}/${bottom} = ${numerator}/${denominator}`);
     if (level===0) {
       work.push(...separateAmounts);
       step=0;
       return advance("demo", true);
     }
-    return advance("first", true);
+    return advance(level===2 ? "multiply" : "first", true);
   }
   const expected=stage==="first" ? first : second;
   if (!/^\d+$/.test(response) || Number(response)!==expected) {
