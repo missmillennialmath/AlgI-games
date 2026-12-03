@@ -1,0 +1,1 @@
+Build 003: replace logfather.html in AlgI-games. All 15 phases award printable certificates immediately upon mastery, with reprints from the operations menu. Existing saves remain compatible; older completion dates are not invented. Full core certificate remains. Browser testing recommended.
