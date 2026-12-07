@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Procrastinotaur: Systems of Consequences</title><style> *{box-sizing:border-box}body{margin:0;background:#30211b;color:#f7dfb5;font:18px system-ui}header,main{max-width:1150px;margin:auto;padding:20px}h1,h2,h3{font-family:Georgia}button,input,select{font:inherit;padding:10px;border-radius:6px;margin:5px}button{background:#783e35;color:#fff0cf;border:2px solid #bc925b;cursor:pointer}button:disabled{opacity:.5}input,select{max-width:100%;background:#fff7e5;color:#30211b}section{background:#f1d9ae;color:#39271e;padding:22px;border-radius:12px;border:3px solid #ad8050}aside{background:#50372a;padding:15px;border-radius:12px}#layout{display:grid;grid-template-columns:2fr 1fr;gap:16px}img{max-width:100%;max-height:55vh;object-fit:contain}svg{max-width:100%;height:auto}#feedback{font-weight:bold;white-space:pre-wrap}label{display:block} @media(max-width:750px){#layout{grid-template-columns:1fr}} 
-/* Build 001.26: classical typography and accessible answer glows */
+/* Build 001.28: remove one success pun */
 #layout>section{font-family:Georgia,'Times New Roman',serif;font-size:21px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 #layout>section h2{font-size:30px;line-height:1.2;color:#642d23;margin-top:0;font-weight:800}
 #layout>section h3{font-size:24px;line-height:1.35;font-weight:800}
@@ -80,8 +80,8 @@ render=function(){if(eqPhase()&&s.done>=19&&!s.masteryNotice&&s.status==='questi
 check=function(){if(eqPhase()&&!guided()&&s.status==='question'&&!$('indMethod')?.value){$('feedback').textContent='Choose a method first.';return}baseCheck();if(eqPhase()&&!guided()&&s.status==='question'&&s.attempt>0)$('feedback').textContent='✕ Incorrect. Try again.'};
 const renderWithGuidance=render;render=function(){renderWithGuidance();const layout=$('layout');if(!layout)return;const p=Math.max(0,phase());const artIndex=phases[s.mode].length===4&&p===3?5:p+1;document.body.style.setProperty('--phase-art',`url("assets/procrastinotaur/phases/phase-${artIndex}.png")`);const side=layout.querySelector('aside');const tracker=document.createElement('div');tracker.className='maze-cards';side.querySelector('svg')?.after(tracker);function updateTracker(){let done=Math.min(total(),s.done+(s.status==='correct'?1:0)),count=0;tracker.innerHTML=`<div class="maze-total">${done} / ${total()} correct <strong>${Math.round(done/total()*100)}%</strong></div><div class="maze-meter"><i style="width:${done/total()*100}%"></i></div>`+names[s.mode].map((name,i)=>{let n=phases[s.mode][i],v=Math.max(0,Math.min(n,done-count)),active=done>=count&&v<n;count+=n;return `<div class="maze-card ${active?'active':''}" ${active?'aria-current="step"':''}><div class="maze-card-head"><b>${v===n?'✓':active?'▶':'🔒'} ${i+1}. ${name}</b><span>${v}/${n}</span></div><small>${v===n?'Completed':active?'In progress':'Locked'}</small><div class="maze-segments">${Array.from({length:n},(_,j)=>`<i class="${j<v?'filled':''}"></i>`).join('')}</div></div>`}).join('');}updateTracker();side.querySelector('h2')?.remove();const observer=new MutationObserver(()=>{if(s.status==='correct'&&!tracker.dataset.advanced){tracker.dataset.advanced='1';const old=side.querySelector('.maze-map');if(old)old.outerHTML=maze();updateTracker();}});observer.observe($('feedback'),{childList:true,subtree:true,characterData:true});};
 function title(){app.innerHTML=`<section class="title-art"><img class="screen-art" src="assets/procrastinotaur/ui/title.webp" alt="The Procrastinotaur: Systems of Equations"><button class="title-start" onclick="identityScreen()">Begin Thy Quest</button><button class="title-settings" onclick="alert('Use your browser zoom to adjust text size. Graph zoom controls are available during play.')">Settings</button><button class="title-help" onclick="alert('Enter your name and class hour, choose a challenge and difficulty, then solve systems to escape the labyrinth. Export your save to continue later.')">How to Play</button></section>`}
-const successPuns=["You're a Mino-STAR! ⭐","Un-bull-ievable!","That's what I call a-maze-ing!","You absolutely Minot-NAILED it!","No bull. That's correct!","Holy cow! You got it!","You're legen-DAIRY!","That's some high-steaks mathematics!","You're on the right path. Literally.","You've got this by the horns!","Even Medusa is stunned."];
-function pickPun(){if(!s.successPun){if(!Array.isArray(s.punBag)||!s.punBag.length){s.punBag=successPuns.map((_,i)=>i);for(let i=s.punBag.length-1;i>0;i--){let j=rand(0,i);[s.punBag[i],s.punBag[j]]=[s.punBag[j],s.punBag[i]]}if(s.punBag.at(-1)===s.lastPun)[s.punBag[0],s.punBag[s.punBag.length-1]]=[s.punBag.at(-1),s.punBag[0]]}s.lastPun=s.punBag.pop();s.successPun=successPuns[s.lastPun];save()}return s.successPun}
+const successPuns=["You're a Mino-STAR! ⭐","Un-bull-ievable!","That's what I call a-maze-ing!","No bull. That's correct!","Holy cow! You got it!","You're legen-DAIRY!","That's some high-steaks mathematics!","You're on the right path. Literally.","You've got this by the horns!","Even Medusa is stunned."];
+function pickPun(){if(s.punPoolVersion!==2){s.punBag=[];s.lastPun=null;if(s.successPun==="You absolutely Minot-NAILED it!")s.successPun=null;s.punPoolVersion=2;}if(!s.successPun){if(!Array.isArray(s.punBag)||!s.punBag.length){s.punBag=successPuns.map((_,i)=>i);for(let i=s.punBag.length-1;i>0;i--){let j=rand(0,i);[s.punBag[i],s.punBag[j]]=[s.punBag[j],s.punBag[i]]}if(s.punBag.at(-1)===s.lastPun)[s.punBag[0],s.punBag[s.punBag.length-1]]=[s.punBag.at(-1),s.punBag[0]]}s.lastPun=s.punBag.pop();s.successPun=successPuns[s.lastPun];save()}return s.successPun}
 function captureParts(){let q=s.q,parts=[],add=(label,value,ok)=>parts.push({label,value,ok});if(q.kind==='verify'){let a=q.py===q.m*q.px+q.b,b=q.py===q.n*q.px+q.c;add('Solution?',$('verifyYes').value,$('verifyYes').value===(a&&b?'Yes':'No'));let r=$('verifyReason').value;add('Reason',currentReasons()[r]||r,r===(a?(b?'both':'blue'):(b?'red':'neither')))}else if(q.kind==='word'||q.kind==='plot'){let v=Array.from(document.querySelectorAll('input[id^="f"]')).map(e=>e.value);if(q.kind==='word'){add('Plain scrolls',v[0],close(num(v[0]),q.x));add('Enchanted scrolls',v[1],close(num(v[1]),q.y))}else for(let i=0;i<2;i++){let j=i*4,distinct=!(close(num(v[j]),num(v[j+2]))&&close(num(v[j+1]),num(v[j+3])));for(let k=j;k<j+4;k+=2)add(`Equation ${i+1}, point ${(k-j)/2+1}`,`(${v[k]}, ${v[k+1]})`,distinct&&close(num(v[k+1]),(i?q.n:q.m)*num(v[k])+(i?q.c:q.b)))}}else add('Answer',$('typedSolution')?.value??$('choice')?.value??'',null);return parts}
 function paintHistory(){let el=$('verifyHistory');if(!el)return;let records=s.answerHistory||[];if(!records.length&&s.q.kind==='verify')records=(s.verifyHistory||[]).map(v=>{let q=s.q,a=q.py===q.m*q.px+q.b,b=q.py===q.n*q.px+q.c;return {parts:[{label:'Solution?',value:v.yes,ok:v.yes===(a&&b?'Yes':'No')},{label:'Reason',value:currentReasons()[v.reason],ok:v.reason===(a?(b?'both':'blue'):(b?'red':'neither'))}]}});if(records.length)el.innerHTML=records.map((r,i)=>`<div class="attempt-record"><b>Previous attempt ${i+1}</b>${r.parts.map(p=>`<div class="attempt-part ${p.ok?'good':'bad'}"><b>${p.ok?'✓ Correct':'✕ Incorrect'}</b> — ${esc(p.label)}: ${esc(p.value)}</div>`).join('')}</div>`).join('')}
 function paintResult(){let el=$('feedback');if(!el)return;let good=s.status==='correct',bad=s.status==='intervention'||(s.status==='question'&&s.attempt>0);if(!good&&!bad)return;let detail=el.textContent,review=s.status==='intervention',proof=guided()&&sameSlope(s.q)&&(good||review);let heading=good?pickPun():review?'Divine Intervention':'Try Again!';el.textContent=good?'✓ Correct answer!':detail;document.getElementById('resultDialog')?.remove();let d=document.createElement('dialog');d.id='resultDialog';d.className=good?'result-modal good':'result-modal bad';d.setAttribute('aria-labelledby','resultHeading');d.setAttribute('aria-describedby','resultDetail');d.innerHTML=`<img class="result-emblem" src="assets/procrastinotaur/feedback/${good?'star':'wrong'}.png" alt="${good?'Correct':'Incorrect'}"><h2 id="resultHeading">${esc(heading)}</h2><p id="resultDetail">${good?'✓ Correct answer!':esc(detail)}</p><button type="button" autofocus>${proof?'View justification':good?'Continue':review?'Try a new challenge':'Try Again'}</button>`;app.append(d);let closeResult=()=>{d.close();d.remove();if(proof){showSpecialProof();$('specialProof')?.scrollIntoView({block:'nearest'});$('continue')?.focus()}else if(good||review){advance()}else{$('check')?.focus()}};d.querySelector('button').onclick=closeResult;d.addEventListener('cancel',e=>{e.preventDefault();closeResult()});d.showModal()}
@@ -100,5 +100,68 @@ function glowSubmittedAnswers(parts){
  else groups=[[$('typedSolution')||$('choice')]];
  groups.forEach((group,i)=>group.forEach(el=>{if(!el||!parts[i])return;el.classList.remove('answer-good','answer-bad');el.classList.add(parts[i].ok?'answer-good':'answer-bad');el.setAttribute('aria-invalid',String(!parts[i].ok));const clear=()=>{el.classList.remove('answer-good','answer-bad');el.removeAttribute('aria-invalid')};el.addEventListener('input',clear,{once:true});el.addEventListener('change',clear,{once:true});}));
 }
+
+
+// Notebook model: each placeholder is an independently checked response.
+function notebookSteps(q,method){
+ const {m,n,b,c,x,y}=q,B=q.B||1, cat=q.category, a=[];
+ const add=(title,template,...answers)=>a.push({title,template,answers});
+ const term=(v,k)=>`${v} ${k}`;
+ let A=m-n,C=c-b;
+ if(method==='sub'){
+  if(cat==='elim'){
+   add('Isolate y in EQ 1',`${-B*m}x + ${B}y = ${B*b}<br>${B}y = □x + (□)<br>y = □x + (□)`,B*m,B*b,m,b);
+   add('Isolate y in EQ 2',`${B*n}x + (${-B})y = ${-B*c}<br>${-B}y = □x + (□)<br>y = □x + (□)`,-B*n,-B*c,n,c);
+  }
+  if(cat==='sub'){
+   add('Substitute the expression for y',`${-B*n}x + ${B}(□x + (□)) = ${B*c}`,m,b);
+   add('Distribute',`${-B*n}x + □x + (□) = ${B*c}`,B*m,B*b);
+   A=B*(m-n);C=B*(c-b);
+   add('Combine like terms',`□x + (${B*b}) = ${B*c}`,A);
+   add('Move the constant',`${A}x + (${B*b}) + (□) = ${B*c} + (□)<br>${A}x = □`,-B*b,-B*b,C);
+  }else{
+   add('Substitute the expression for y',`□x + (□) = ${n}x + (${c})`,m,b);
+   add('Move the variable terms',`${m}x + (${b}) + (□)x = ${n}x + (${c}) + (□)x<br>□x + (${b}) = ${c}`,-n,-n,A);
+   add('Move the constant',`${A}x + (${b}) + (□) = ${c} + (□)<br>${A}x = □`,-b,-b,C);
+  }
+ }else{
+  if(cat==='elim'){
+   A=B*(n-m);C=B*(b-c);
+   add('Add the equations to eliminate y',`<div class="nb-stack">${-B*m}x + ${B}y = ${B*b}<br>+ (${B*n}x + (${-B})y = ${-B*c})<hr>□x + □y = □</div>`,A,0,C);
+  }else{
+   add('Rewrite EQ 1 in standard form',`□x + y = □`,-m,b);
+   if(cat==='sub'){
+    add('Multiply EQ 1 to match y coefficients',`Multiplier: □<br>□x + □y = □`,B,-B*m,B,B*b);
+    A=B*(m-n);C=B*(c-b);
+    add('Subtract EQ 1 from EQ 2',`<div class="nb-stack">${-B*n}x + ${B}y = ${B*c}<br>− (${ -B*m}x + ${B}y = ${B*b})<hr>□x + □y = □</div>`,A,0,C);
+   }else{
+    add('Rewrite EQ 2 in standard form',`□x + y = □`,-n,c);
+    add('Subtract EQ 1 from EQ 2',`<div class="nb-stack">${-n}x + y = ${c}<br>− (${-m}x + y = ${b})<hr>□x + □y = □</div>`,A,0,C);
+   }
+  }
+ }
+ add('Divide both sides to isolate x',`<div class="nb-fractions"><span><b>${A}x</b><i>□</i></span> = <span><b>${C}</b><i>□</i></span></div>x = □`,A,A,x);
+ if(cat==='elim'){
+  add('Substitute x into EQ 1',`${-B*m}(□) + ${B}y = ${B*b}<br>□ + ${B}y = ${B*b}`,x,-B*m*x);
+  add('Isolate y',`${B}y = □<br>y = □`,B*y,y);
+ }else add('Substitute x and find y',`y = ${m}(□) + (${b})<br>y = □`,x,y);
+ add('Write the ordered pair','(□, □)',x,y);
+ return a;
+}
+const oldDrawGuide=drawGuide;
+chooseGuide=function(method){s.guide={method,index:0,notebook:1,work:[]};save();drawGuide()};
+drawGuide=function(){
+ if(sameSlope(s.q))return oldDrawGuide();
+ let el=$('guidePanel'),g=s.guide;if(!el)return;
+ let final=$('typedSolution').closest('p');final.hidden=true;final.nextElementSibling.hidden=true;$('check').hidden=true;
+ if(!g){el.innerHTML='<h3>Choose your method</h3><button onclick="chooseGuide(\'sub\')">Substitution</button><button onclick="chooseGuide(\'elim\')">Elimination</button>';return}
+ if(!g.notebook){g.index=0;g.work=[];g.notebook=1;save()}
+ let steps=notebookSteps(s.q,g.method),efficient=s.q.category===g.method||s.q.category==='guided';
+ el.innerHTML=`<div class="nb-method"><b>${g.method==='sub'?'Substitution':'Elimination'}</b> <button onclick="if(confirm('Switch methods and restart this guided work?')){s.guide=null;save();drawGuide()}">Change method</button><p>${efficient?'✓ Efficient choice!':'Whoa there! You can do this, but it will be a little extra work.'} ${g.method==='sub'?(s.q.category==='elim'?'First isolate a variable.':'A variable is already isolated.'):(s.q.category==='sub'?'First rearrange and multiply an equation.':'The y coefficients are the same or opposite.')}</p></div><h3>Your work</h3>`;
+ steps.slice(0,g.index+1).forEach((st,i)=>{let j=0,done=i<g.index;let body=st.template.replace(/□/g,()=>{let k=j++;return done?`<strong class="nb-completed">${esc(g.work[i][k])}</strong>`:`<input class="nb-input" aria-label="Step ${i+1}, blank ${k+1}" data-slot="${k}" autocomplete="off" value="${esc(g.draft?.[k]||'')}">`});el.innerHTML+=`<div class="nb-step ${done?'nb-done':'nb-current'}"><b>${done?'✓ ':''}Step ${i+1} — ${st.title}</b><div class="nb-equation">${body}</div>${done?'': '<button onclick="guideStep()">Check step</button><p id="guideFeedback" role="status"></p>'}</div>`});
+ if(g.index>=steps.length){$('typedSolution').value=`(${s.q.x},${s.q.y})`;$('typedSolution').disabled=false;$('check').disabled=false;check();return}
+ el.querySelectorAll('.nb-input').forEach(e=>{e.addEventListener('input',()=>{g.draft=Array.from(el.querySelectorAll('.nb-input'),v=>v.value);e.classList.remove('answer-good','answer-bad');e.removeAttribute('aria-invalid');save()});e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();guideStep()}})});
+};
+guideStep=function(){let g=s.guide,st=notebookSteps(s.q,g.method)[g.index],fields=Array.from($('guidePanel').querySelectorAll('.nb-input')),raw=fields.map(e=>e.value.trim()),ok=raw.map((v,i)=>v!==''&&close(num(v),st.answers[i]));fields.forEach((e,i)=>{e.classList.toggle('answer-good',ok[i]);e.classList.toggle('answer-bad',!ok[i]);e.setAttribute('aria-invalid',String(!ok[i]))});if(!ok.every(Boolean)){$('guideFeedback').textContent=ok.map((v,i)=>`Blank ${i+1}: ${v?'✓ Correct':'✕ Try again'}`).join(' · ');return}g.work.push(raw);g.index++;g.draft=[];save();drawGuide();$('guidePanel')?.querySelector('.nb-current input')?.focus()};
 
 title();</script></html>
