@@ -1,0 +1,8 @@
+Asset pack v2
+Includes all v1 artwork and nine subsequent images.
+Core: apprentice and robot sheets, arena, glove.
+Story: title, opening concept, tutorial dojo.
+Boss: concept and example poses, arena.
+Rewards: victory, game over, shared Basic/Big Dawg certificate.
+Review folder: UI concepts require rules/text corrections and live controls.
+Pending: crop/align sprites, dedicated boss animation frames, transparent glove preparation, dynamic certificate fields and branding, audio, integration and testing.

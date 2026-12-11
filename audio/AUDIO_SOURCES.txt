@@ -1,0 +1,15 @@
+Mortal Coefficient — audio source manifest
+License verification pending; not cleared for public redistribution.
+
+punch.ogg | 770176__g40x__kamen-rider-style-smack-punch-impact.wav | https://freesound.org/s/770176/ | license pending
+kick.ogg | 352500__josephlarralde__hammer_earth.aiff | https://freesound.org/s/352500/ | license pending
+gong.ogg | 511367__soundvariant__classique-gong.wav | https://freesound.org/s/511367/ | license pending
+energy-blast.ogg | 863981__j_soundeffects__tire-bead-seater-air-blast (1).wav | https://freesound.org/s/863981/ | license pending
+reward.ogg | 881295__boynet__bonus-points-success-reward-sfx-01.mp3 | https://freesound.org/s/881295/ | license pending
+error.ogg | 653813__eilassfx__error.wav | https://freesound.org/s/653813/ | license pending
+defeat.ogg | 878327__qvantor__8-bit-game-over.wav | https://freesound.org/s/878327/ | license pending
+metal-impact.ogg | 364531__christopherderp__swords-clash-high-quality-3.wav | https://freesound.org/s/364531/ | license pending
+knockout.ogg | 871008__friendlyjoe__boxing-belltrip-gong.wav | https://freesound.org/s/871008/ | license pending
+swoosh.ogg | 611475__jwsounddesign__woosh-long-cinematic.wav | https://freesound.org/s/611475/ | license pending
+battle-music.mp3 | 11._jester_battle.mp3 | https://opengameart.org/content/8-bit-jester-battle | license pending
+boss-music.mp3 | battleThemeA.mp3 | https://opengameart.org/content/battle-theme-a | license pending
