@@ -23,15 +23,15 @@ function pose(el,name,frame){
   if(['male','female','robot'].includes(key)){
     const action={attack:'punch',hurt:'hit',down:'hit'}[name]||name;
     const index=frame||({idle:1,attack:3,punch:3,kick:3,flying:3,hurt:1,hit:1,down:4}[name]||1);
-    img.src=`lab-sprites/sheets/${key}/${action}/${index}.png`;
+    img.src=`./lab-sprites/sheets/${key}/${action}/${index}.png`;
   }else{
-    img.src=`lab-sprites/${key}-${name}.png`;
+    img.src=`./lab-sprites/${key}-${name}.png`;
   }
 }
-function sound(name){if(!name||!$('sfx').checked)return;const a=new Audio(`audio/${name}.ogg`);a.volume=.55;sounds.push(a);a.onended=()=>sounds=sounds.filter(x=>x!==a);a.play().catch(()=>{});}
-function music(){if(track){track.pause();track=null;}if(!$('music').checked)return;track=new Audio(`audio/${$('enemy').value==='boss'?'boss':'battle'}-music.mp3`);track.loop=true;track.volume=.23;track.play().catch(()=>{});}
+function sound(name){if(!name||!$('sfx').checked)return;const a=new Audio(`./audio/${name}.ogg`);a.volume=.55;sounds.push(a);a.onended=()=>sounds=sounds.filter(x=>x!==a);a.play().catch(()=>{});}
+function music(){if(track){track.pause();track=null;}if(!$('music').checked)return;track=new Audio(`./audio/${$('enemy').value==='boss'?'boss':'battle'}-music.mp3`);track.loop=true;track.volume=.23;track.play().catch(()=>{});}
 function clean(){generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.style.transform='';right.style.transform='';$('impact').style.opacity=0;$('projectile').style.opacity=0;}
-function reset(){clean();right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';$('status').dataset.state='';arena.style.backgroundImage=`url(${$('enemy').value==='boss'?'boss/final_arena.png':'core/main_arena.png'})`;}
+function reset(){clean();right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';$('status').dataset.state='';arena.style.backgroundImage=`url(${$('enemy').value==='boss'?'./boss/final_arena.png':'./core/main_arena.png'})`;}
 function animate(el,frames,ms,easing='ease-in-out'){
   const a=el.animate(frames,{duration:ms/Number($('speed').value),easing,fill:'none'});animations.push(a);
   return a.finished.then(()=>{a.cancel();animations=animations.filter(x=>x!==a);}).catch(()=>{});
@@ -68,7 +68,7 @@ async function doMove(move){
     const rotate=kind==='roundhouse'?dir*13:kind==='flying'?dir*-8:kind==='heavy'?dir*5:0;
     if(kind==='blast'){
       const bolt=$('projectile');bolt.style.left=reverse?'71%':'24%';bolt.style.top='47%';bolt.style.opacity=1;
-      await animate(bolt,[{transform:'translateX(0) scale(.65)',opacity:1},{transform:`translateX(${dir*arena.clientWidth*.4}px) scale(1.35)`,opacity:1},{transform:`translateX(${dir*arena.clientWidth*.43}px) scale(1.8)`,opacity:0}],390,'cubic-bezier(.2,.8,.2,1));
+      await animate(bolt,[{transform:'translateX(0) scale(.65)',opacity:1},{transform:`translateX(${dir*arena.clientWidth*.4}px) scale(1.35)`,opacity:1},{transform:`translateX(${dir*arena.clientWidth*.43}px) scale(1.8)`,opacity:0}],390,'cubic-bezier(.2,.8,.2,1)');
       bolt.style.opacity=0;
       if(!valid())return;
       pose(target,'hurt');
