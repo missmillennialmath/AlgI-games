@@ -16,7 +16,7 @@ const moves=[
   ['Counterattack','First incorrect answer','attack','error',1,'counter'],
   ['Golden Glove','Victory','idle','reward',0,'victory']
 ];
-let generation=0,animations=[],sounds=[],track;
+let generation=0,animations=[],sounds=[],track,idleTimer=null,idleActors=[];
 function fighterKey(el){return el===left?$('player').value:$('enemy').value;}
 function pose(el,name,frame){
   const key=fighterKey(el),img=el.querySelector('img');
@@ -30,8 +30,27 @@ function pose(el,name,frame){
 }
 function sound(name){if(!name||!$('sfx').checked)return;const a=new Audio(`./audio/${name}.ogg`);a.volume=.55;sounds.push(a);a.onended=()=>sounds=sounds.filter(x=>x!==a);a.play().catch(()=>{});}
 function music(){if(track){track.pause();track=null;}if(!$('music').checked)return;track=new Audio(`./audio/${$('enemy').value==='boss'?'boss':'battle'}-music.mp3`);track.loop=true;track.volume=.23;track.play().catch(()=>{});}
-function clean(){generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.style.transform='';right.style.transform='';$('impact').style.opacity=0;$('projectile').style.opacity=0;}
-function reset(){clean();right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';$('status').dataset.state='';arena.style.backgroundImage=`url(${$('enemy').value==='boss'?'./boss/final_arena.png':'./core/main_arena.png'})`;}
+function stopIdle(){if(idleTimer){clearInterval(idleTimer);idleTimer=null;}idleActors=[];}
+function startIdle(actors=[left,right]){
+  stopIdle();idleActors=actors;let tick=0;
+  const poses=[
+    {frame:1,x:0,y:0,turn:-1.4,scale:1},
+    {frame:2,x:2,y:-5,turn:0,scale:1.015},
+    {frame:3,x:0,y:-2,turn:1.4,scale:1.01},
+    {frame:4,x:-2,y:1,turn:0,scale:1}
+  ];
+  const step=()=>{
+    const p=poses[tick++%poses.length];
+    for(const el of idleActors){
+      pose(el,'idle',p.frame);
+      const factor=fighterKey(el)==='robot'?.78:1;
+      el.style.transform=`translate(${p.x*factor}px,${p.y*factor}px) rotate(${p.turn*factor}deg) scale(${p.scale})`;
+    }
+  };
+  step();idleTimer=setInterval(step,180);
+}
+function clean(){stopIdle();generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.style.transform='';right.style.transform='';$('impact').style.opacity=0;$('projectile').style.opacity=0;}
+function reset(animateIdle=true){clean();right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';$('status').dataset.state='';arena.style.backgroundImage=`url(${$('enemy').value==='boss'?'./boss/final_arena.png':'./core/main_arena.png'})`;if(animateIdle)startIdle();}
 function animate(el,frames,ms,easing='ease-in-out'){
   const a=el.animate(frames,{duration:ms/Number($('speed').value),easing,fill:'none'});animations.push(a);
   return a.finished.then(()=>{a.cancel();animations=animations.filter(x=>x!==a);}).catch(()=>{});
@@ -49,12 +68,12 @@ function actionFor(kind){
   return 'punch';
 }
 async function doMove(move){
-  reset();const token=generation;const [label,description,stance,sfx,count,kind]=move;
+  reset(false);const token=generation;const [label,description,stance,sfx,count,kind]=move;
   const reverse=kind==='counter',attacker=reverse?right:left,target=reverse?left:right,dir=reverse?-1:1;
   const valid=()=>token===generation;$('caption').textContent=label.toUpperCase();$('status').textContent=description;$('status').dataset.state='busy';
   if(kind==='victory'){
     sound(sfx);await animate(left,[{transform:'translateY(0)'},{transform:'translateY(-26px) rotate(-5deg)'},{transform:'translateY(0)'}],620);
-    if(valid()){$('status').textContent=description+' · animation complete';$('status').dataset.state='';}return;
+    if(valid()){$('status').textContent=description+' · animation complete';$('status').dataset.state='';startIdle();}return;
   }
   for(let hit=0;hit<count;hit++){
     if(!valid())return;
@@ -88,8 +107,9 @@ async function doMove(move){
   }
   if(kind==='knockout'){
     pose(target,'down');await animate(target,[{transform:'rotate(0) translateY(0)'},{transform:`rotate(${dir*18}deg) translateY(18px)`}],330);
+    pose(attacker,'idle');
   }else{pose(attacker,'idle');pose(target,'idle');}
-  if(valid()){$('status').textContent=description+' · animation complete';$('status').dataset.state='';}
+  if(valid()){$('status').textContent=description+' · animation complete';$('status').dataset.state='';startIdle(kind==='knockout'?[attacker]:[left,right]);}
 }
 function flashImpact(reverse){const fx=$('impact');fx.style.left=reverse?'22%':'63%';return animate(fx,[{opacity:0,transform:'scale(.25) rotate(-15deg)'},{opacity:1,transform:'scale(1) rotate(8deg)'},{opacity:0,transform:'scale(1.6) rotate(18deg)'}],300,'ease-out');}
 for(const move of moves){const button=document.createElement('button');button.type='button';button.textContent=move[0];const sub=document.createElement('small');sub.textContent=move[1];button.append(sub);button.onclick=()=>doMove(move);$('moves').append(button);}
