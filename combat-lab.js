@@ -47,7 +47,7 @@ function startIdle(actors=[left,right]){
       el.style.transform=`translate(${p.x*factor}px,${p.y*factor}px) rotate(${p.turn*factor}deg) scale(${p.scale})`;
     }
   };
-  step();idleTimer=setInterval(step,180);
+  step();idleTimer=setInterval(step,300);
 }
 function clean(){stopIdle();generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.style.transform='';right.style.transform='';$('impact').style.opacity=0;$('projectile').style.opacity=0;}
 function reset(animateIdle=true){clean();right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';$('status').dataset.state='';arena.style.backgroundImage=`url(${$('enemy').value==='boss'?'./boss/final_arena.png':'./core/main_arena.png'})`;if(animateIdle)startIdle();}
