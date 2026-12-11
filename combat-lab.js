@@ -9,15 +9,13 @@ function pose(el,p){
   // The warrior's alternate exports omit body pieces; keep its complete idle
   // silhouette and animate the assembled body as one unit.
   if(key==='robot')p='idle';
-  // Lord Coefficius's hurt export is unusually wide and has a stray red strip.
-  if(key==='boss' && p==='hurt')p='idle';
   // The male apprentice's kick, hurt, and down exports are cropped or mislabeled.
   if(key==='male' && ['kick','hurt','down'].includes(p))p='idle';
   el.querySelector('img').src=`lab-sprites/${source}-${p}.png`;
 }
 function play(name){if(!name||!$('sfx').checked)return;let a=new Audio(`audio/${name}.ogg`);a.volume=.55;sounds.push(a);a.onended=()=>sounds=sounds.filter(x=>x!==a);a.play().catch(()=>{});}
 function music(){if(track)track.pause();if(!$('music').checked)return;track=new Audio(`audio/${$('enemy').value==='boss'?'boss':'battle'}-music.mp3`);track.loop=true;track.volume=.23;track.play().catch(()=>{});}
-function reset(){generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.classList.remove('punching');right.classList.remove('punching');right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';arena.backgroundImage=`url(${$('enemy').value==='boss'?'boss/final_arena.png':'core/main_arena.png'})`;const bolt=$('projectile');bolt.style.opacity=0;}
+function reset(){generation++;animations.forEach(a=>a.cancel());animations=[];sounds.forEach(a=>a.pause());sounds=[];left.classList.remove('punching','kicking');right.classList.remove('punching','kicking');right.classList.toggle('boss',$('enemy').value==='boss');right.classList.toggle('robot',$('enemy').value==='robot');pose(left,'idle');pose(right,'idle');$('caption').textContent='READY';$('status').textContent='Ready to test.';arena.backgroundImage=`url(${$('enemy').value==='boss'?'boss/final_arena.png':'core/main_arena.png'})`;const bolt=$('projectile');bolt.style.opacity=0;}
 function animate(el,frames,ms){let a=el.animate(frames,{duration:ms/Number($('speed').value),easing:'ease-in-out'});animations.push(a);return a.finished.then(()=>{a.cancel();animations=animations.filter(x=>x!==a);}).catch(()=>{});}
 async function run(m){
   reset();let token=generation;let [name,math,p,sound,hits]=m;let reverse=['Counterattack','Knockout'].includes(name),attacker=reverse?right:left,target=reverse?left:right,sign=reverse?-1:1;let valid=()=>token===generation;
@@ -40,6 +38,7 @@ async function run(m){
     } else {
         pose(attacker,p);pose(target,'hurt');
       if(p==='attack' && fighterKey(attacker)!=='robot')attacker.classList.add('punching');
+      if(p==='kick' && fighterKey(attacker)==='male')attacker.classList.add('kicking');
       play(sound);
       const travel=name==='Flying kick'?distance:name==='Roundhouse'?distance:name==='Counterattack'?distance:name==='Knockout'?distance:distance;
       const lift=name==='Flying kick'?-90:name==='Stance kick'?-52:name==='Uppercut'?-48:name==='Roundhouse'?-38:0;
@@ -52,7 +51,7 @@ async function run(m){
       ]);
       if(!valid())return;
     }
-    attacker.classList.remove('punching');pose(attacker,'idle');pose(target,'idle');
+    attacker.classList.remove('punching','kicking');pose(attacker,'idle');pose(target,'idle');
   }
   if(['Finisher','Knockout'].includes(name)){
     const key=fighterKey(target);
