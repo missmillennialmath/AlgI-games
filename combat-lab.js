@@ -18,12 +18,15 @@ const moves=[
 ];
 let generation=0,animations=[],sounds=[],track;
 function fighterKey(el){return el===left?$('player').value:$('enemy').value;}
-function spriteKey(key){return key==='female'?'male':key==='male'?'female':key;}
-function pose(el,name){
-  const key=fighterKey(el),source=spriteKey(key);
-  // The robot's exported action art drops body pieces. Keep its complete silhouette intact.
-  const actual=key==='robot'&&name!=='idle'?'idle':name;
-  const img=el.querySelector('img');img.src=`lab-sprites/${source}-${actual}.png`;
+function pose(el,name,frame){
+  const key=fighterKey(el),img=el.querySelector('img');
+  if(['male','female','robot'].includes(key)){
+    const action={attack:'punch',hurt:'hit',down:'hit'}[name]||name;
+    const index=frame||({idle:1,attack:3,punch:3,kick:3,flying:3,hurt:1,hit:1,down:4}[name]||1);
+    img.src=`lab-sprites/sheets/${key}/${action}/${index}.png`;
+  }else{
+    img.src=`lab-sprites/${key}-${name}.png`;
+  }
 }
 function sound(name){if(!name||!$('sfx').checked)return;const a=new Audio(`audio/${name}.ogg`);a.volume=.55;sounds.push(a);a.onended=()=>sounds=sounds.filter(x=>x!==a);a.play().catch(()=>{});}
 function music(){if(track){track.pause();track=null;}if(!$('music').checked)return;track=new Audio(`audio/${$('enemy').value==='boss'?'boss':'battle'}-music.mp3`);track.loop=true;track.volume=.23;track.play().catch(()=>{});}
@@ -34,6 +37,17 @@ function animate(el,frames,ms,easing='ease-in-out'){
   return a.finished.then(()=>{a.cancel();animations=animations.filter(x=>x!==a);}).catch(()=>{});
 }
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms/Number($('speed').value)));}
+async function animateSprite(el,action,frames,duration,valid){
+  const key=fighterKey(el);
+  if(!['male','female','robot'].includes(key)){await wait(duration);return;}
+  const frameTime=duration/frames.length;
+  for(const frame of frames){if(!valid())return;pose(el,action,frame);await wait(frameTime);}
+}
+function actionFor(kind){
+  if(kind==='flying')return 'flying';
+  if(['kick','roundhouse','knockout'].includes(kind))return 'kick';
+  return 'punch';
+}
 async function doMove(move){
   reset();const token=generation;const [label,description,stance,sfx,count,kind]=move;
   const reverse=kind==='counter',attacker=reverse?right:left,target=reverse?left:right,dir=reverse?-1:1;
@@ -48,7 +62,7 @@ async function doMove(move){
     const windup=kind==='heavy'?140:kind==='roundhouse'?110:90;
     await animate(attacker,[{transform:'translate(0,0)'},{transform:`translate(${-dir*18}px,${kind==='flying'?-10:kind==='uppercut'?7:0}px) scale(.97)`},{transform:'translate(0,0)'}],windup);
     if(!valid())return;
-    pose(attacker,stance);pose(target,'hurt');sound(sfx);
+    const action=actionFor(kind);pose(attacker,stance);pose(target,'hurt');sound(sfx);
     const dist=arena.clientWidth*(kind==='flying'?.28:kind==='roundhouse'?.23:kind==='heavy'?.2:.17);
     const lift=kind==='flying'?-52:kind==='kick'?-24:kind==='roundhouse'?-32:kind==='uppercut'?-34:kind==='knockout'?-22:0;
     const rotate=kind==='roundhouse'?dir*13:kind==='flying'?dir*-8:kind==='heavy'?dir*5:0;
@@ -61,8 +75,10 @@ async function doMove(move){
       await Promise.all([animate(target,[{transform:'translateX(0)'},{transform:`translateX(${dir*32}px) rotate(${dir*9}deg)`},{transform:'translateX(0)'}],360),flashImpact(reverse)]);
     }else{
       const travel=kind==='flying'?dist:kind==='roundhouse'?dist:kind==='knockout'?dist*.92:dist;
+      const duration=kind==='heavy'?680:kind==='flying'?650:560;
       await Promise.all([
-        animate(attacker,[{transform:'translate(0,0)'},{transform:`translate(${dir*travel*.28}px,${lift}px) rotate(${rotate}deg) scale(1.04)`},{transform:`translate(${dir*travel}px,${lift}px) rotate(${rotate}deg) scale(1.02)`},{transform:'translate(0,0)'}],kind==='heavy'?680:kind==='flying'?650:560),
+        animate(attacker,[{transform:'translate(0,0)'},{transform:`translate(${dir*travel*.28}px,${lift}px) rotate(${rotate}deg) scale(1.04)`},{transform:`translate(${dir*travel}px,${lift}px) rotate(${rotate}deg) scale(1.02)`},{transform:'translate(0,0)'}],duration),
+        animateSprite(attacker,action,[2,3,4],duration,valid),
         animate(target,[{transform:'translateX(0)'},{transform:`translateX(${dir*34}px) rotate(${dir*8}deg)`},{transform:'translateX(0)'}],360),
         flashImpact(reverse)
       ]);
