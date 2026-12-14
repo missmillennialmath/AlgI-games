@@ -1,0 +1,1 @@
+Replace mortal-coefficient.html at repository root. Existing assets remain required. Engine and game scripts are embedded in this version. Test with ?menu=3 appended to URL.
