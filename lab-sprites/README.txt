@@ -1,0 +1,1 @@
+Upload mortal-coefficient.html and feedback/ to the existing repository root. Keep all existing game assets. Feedback waits for acknowledgement. Browser testing pending. Robot sprite cleanup is not included.
