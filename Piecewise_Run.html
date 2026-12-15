@@ -194,7 +194,13 @@ main .pieceRow.allChecked legend::after{content:"  ✓";font-weight:900;color:#1
 .formulaTerm .termLabel{font:800 14px/1.15 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;margin-top:2px}
 .formulaTerm .termArrow{font:700 19px/1 system-ui,sans-serif}
 .formulaLine{display:flex;align-items:flex-start;flex-wrap:wrap;gap:2px}
-#guideFormula{font-family:Georgia,serif;font-size:clamp(20px,4vw,27px);font-weight:700;background:#fff5d9;border:2px solid #a87312;border-radius:8px;padding:12px;margin:10px 0}
+ #guideHistory{border-top:1px solid #c8d8e6;margin:12px 0;padding-top:8px}
+ .workedStep{margin:8px 0;padding:8px 10px;border-left:3px solid #9bb7d2;background:#f4f8fc;border-radius:5px}
+ .workedStep h3{font:800 15px/1.3 system-ui,sans-serif;margin:0 0 4px;color:#111}
+ .workedStep p{font:500 14px/1.45 system-ui,sans-serif;margin:3px 0;color:#202b35}
+ .workedStep .workedMath{font:700 clamp(17px,3.4vw,21px)/1.5 Georgia,serif;overflow-wrap:anywhere;color:#111}
+ .workedStep.currentWorked{border-left-color:#245eaa}
+ #guideFormula{font-family:Georgia,serif;font-size:clamp(20px,4vw,27px);font-weight:700;background:#fff5d9;border:2px solid #a87312;border-radius:8px;padding:12px;margin:10px 0}
 #guideAnswer{display:inline-block;vertical-align:baseline;width:clamp(54px,15vw,92px);padding:2px 5px;border:2px solid #51a665;border-radius:5px;font:inherit;text-align:center;color:#28783c;background:#e5f6e7}
 #guideAnswer:focus{outline:2px solid #28783c;outline-offset:2px}
 #guideAnswer.productAnswer,#guideAnswer.neutralAnswer{border-color:#63419a;color:#63419a;background:#f4efff}
@@ -412,6 +418,7 @@ main .pieceRow.allChecked legend::after{content:"  ✓";font-weight:900;color:#1
  <p id="guideIntro"></p>
  <svg id="guideGraph" viewBox="0 0 420 250" role="img" aria-label="Graph of a line segment with a marked point and a slope triangle"></svg>
  <p id="guideKnown"></p>
+ <section id="guideHistory" aria-label="Worked steps"></section>
  <p id="guidePrompt"></p>
  <div id="guideFormula"></div>
  <form id="guideForm" novalidate>
@@ -1053,8 +1060,8 @@ function guideInk(el,parts){
 const pointInk=t=>['point',t],xInk=t=>['x',t],yInk=t=>['y',t],slopeInk=t=>['slope',t];
 function guideChart(p,q){
  const chart=$('guideGraph');chart.replaceChildren();
- const [a,b,m,c]=p,[qx,qy]=q;
- const xmin=Math.min(-1,a-1),xmax=Math.max(1,b+1,qx+1.5),ymin=Math.min(-2,m*a+c-1,m*b+c-1,qy+m-1),ymax=Math.max(2,m*a+c+1,m*b+c+1,qy+m+1);
+ const [a,b,m,c]=p,[qx,qy]=q,run=slopeDenominator(m),rise=m*run;
+ const xmin=Math.min(-1,a-1),xmax=Math.max(1,b+1,qx+run+1.5),ymin=Math.min(-2,m*a+c-1,m*b+c-1,qy+rise-1),ymax=Math.max(2,m*a+c+1,m*b+c+1,qy+rise+1);
  const gx=x=>34+(x-xmin)*354/(xmax-xmin),gy=y=>20+(ymax-y)*194/(ymax-ymin);
  const gl=(x1,y1,x2,y2,attrs)=>node('line',{x1:gx(x1),y1:gy(y1),x2:gx(x2),y2:gy(y2),...attrs},chart);
  for(let x=Math.ceil(xmin);x<=xmax;x++){
@@ -1067,8 +1074,8 @@ function guideChart(p,q){
  }
  gl(xmin,0,xmax,0,{stroke:'#111','stroke-width':1.8});gl(0,ymin,0,ymax,{stroke:'#111','stroke-width':1.8});
  gl(a,m*a+c,b,m*b+c,{stroke:'#245eaa','stroke-width':5,'stroke-linecap':'round'});
- gl(qx,qy,qx+1,qy,{stroke:'#b6353c','stroke-width':3});
- gl(qx+1,qy,qx+1,qy+m,{stroke:'#b6353c','stroke-width':3});
+ gl(qx,qy,qx+run,qy,{stroke:'#b6353c','stroke-width':3});
+ gl(qx+run,qy,qx+run,qy+rise,{stroke:'#b6353c','stroke-width':3});
  node('circle',{cx:gx(qx),cy:gy(qy),r:5,fill:'#245eaa',stroke:'#fff','stroke-width':1.5},chart);
  const tx=Math.max(40,Math.min(370,gx(qx)-14)),ty=Math.max(15,gy(qy)-10);
  const coord=node('text',{x:tx,y:ty,'font-size':13,'font-weight':800,fill:'#111','text-anchor':'middle','paint-order':'stroke',stroke:'#fff','stroke-width':3},chart);
@@ -1076,16 +1083,16 @@ function guideChart(p,q){
   const part=node('tspan',{fill:color},coord,value);
  }
  const red={fill:'#a52636','font-size':12,'font-weight':800,'paint-order':'stroke',stroke:'#fff','stroke-width':3,'stroke-linejoin':'round'};
- const runY=gy(qy),riseY=gy(qy+m),right= gx(qx+1);
- node('text',{x:(gx(qx)+right)/2,y:Math.max(13,runY-6),'text-anchor':'middle',...red},chart,'Δx = 1');
+ const runY=gy(qy),riseY=gy(qy+rise),right= gx(qx+run);
+ node('text',{x:(gx(qx)+right)/2,y:Math.max(13,runY-6),'text-anchor':'middle',...red},chart,'Δx = '+mathText(run));
  const riseX=right+6>342?right-6:right+6;
- node('text',{x:riseX,y:Math.max(14,Math.min(208,(runY+riseY)/2+4)),'text-anchor':riseX<right?'end':'start',...red},chart,'Δy = '+mathText(m));
+ node('text',{x:riseX,y:Math.max(14,Math.min(208,(runY+riseY)/2+4)),'text-anchor':riseX<right?'end':'start',...red},chart,'Δy = '+mathText(rise));
  node('text',{x:397,y:gy(0)-5,'font-size':13,fill:'#111'},chart,'x');
  node('text',{x:gx(0)+5,y:13,'font-size':13,fill:'#111'},chart,'y');
 }
 function openInterceptGuide(tutorial=false,i=0){
  const p=tutorial?[4,6,-2,10,true,true]:graphPieces[i];
- const [a,b,m,c]=p,qx=tutorial?4:a+1,qy=m*qx+c;
+ const [a,b,m,c]=p,qx=tutorial?4:a,qy=m*qx+c;
  guideState={tutorial,p,q:[qx,qy],step:tutorial?tutorialProgress.step:0,misses:0,done:tutorial&&tutorialProgress.done};
  $('guideTitle').textContent=tutorial?'Level 4 tutorial · Find b':'Y-intercept workspace · Eq '+(i+1);
  guideInk($('guideIntro'),['Use the ',pointInk('point'),' and ',slopeInk('slope'),tutorial?' to find b, even when the intercept is outside the graph.':' to solve for b. This workspace does not use a game try.']);
@@ -1095,13 +1102,52 @@ function openInterceptGuide(tutorial=false,i=0){
  if(tutorial&&!guideState.done&&$('guideAnswer'))$('guideAnswer').value=tutorialProgress.answer;
  $('guideDialog').showModal();if(guideState.done)$('guideNext').focus();else $('guideAnswer').focus();
 }
+ function renderGuideHistory(g){
+  const host=$('guideHistory');host.replaceChildren();
+  const [x,y]=g.q,m=g.p[2],run=slopeDenominator(m),rise=m*run,product=m*x;
+  const fmt=mathText,paren=n=>n<0?'('+fmt(n)+')':fmt(n);
+  function block(title,parts,explanation,current=false){
+   const box=document.createElement('div');box.className='workedStep'+(current?' currentWorked':'');
+   const heading=document.createElement('h3');heading.textContent=title;box.appendChild(heading);
+   const equation=document.createElement('div');equation.className='workedMath';guideInk(equation,parts);box.appendChild(equation);
+   if(explanation){const detail=document.createElement('p');detail.textContent=explanation;box.appendChild(detail);}
+   host.appendChild(box);
+  }
+  block('1 · Find the slope from the graph',
+   [slopeInk('m = Δy / Δx = '), '(',fmt(y+rise),' − ',paren(y),') / (',fmt(x+run),' − ',paren(x),') = ',slopeInk(fmt(rise)+' / '+fmt(run)+' = '+fmt(m))],
+   'Use the same order for both coordinates. Divide the change in y by the change in x.');
+  block('2 · Start with slope-intercept form',
+   [yInk('y'),' = ',slopeInk('m'),xInk('x'),' + ',['product','b']],
+   'y is the output, m is the slope, x is the input, and b is the y-intercept.');
+  if(g.step>=1||g.done){
+   block('3 · Substitute the point and slope',
+    [yInk(fmt(y)),' = (',slopeInk(fmt(m)),')(',xInk(fmt(x)),') + ',['product','b']],
+    'Replace y and x with the coordinates of the marked point. Replace m with the slope.');
+  }
+  if(g.step>=2||g.done){
+   block('4 · Multiply m and x',
+    [slopeInk('('+fmt(m)+')'), ' × ',xInk('('+fmt(x)+')'),' = ',['product',fmt(product)],'     so     ',yInk(fmt(y)),' = ',['product',fmt(product)],' + b'],
+    'Multiply first. Keep the sign of the product.');
+  }
+  if(g.step>=2||g.done){
+   block('5 · Subtract from both sides',
+    [yInk(fmt(y)),' − (',['product',fmt(product)],') = (',['product',fmt(product)],' + b) − (',['product',fmt(product)],')'],
+    'The matching terms on the right cancel, leaving b alone.');
+  }
+  if(g.done){
+   block('6 · Find b',
+    ['b = ',yInk(fmt(y)),' − (',['product',fmt(product)],') = ',['product',fmt(y-product)]],
+    'Subtract the product from both sides. Use b in your equation.',true);
+  }
+ }
 function renderGuideStep(){
  const g=guideState,[x,y]=g.q,m=g.p[2],product=m*x;
  const mx=mathText(m),xx=mathText(x),yy=mathText(y),prod=mathText(product);
+  renderGuideHistory(g);
  const prompts=[
-  ['Start with y = mx + b. Substitute the ',pointInk('point'),' and ',slopeInk('slope'),'. Enter the missing x-coordinate.'],
-  ['Multiply the ',slopeInk('slope'),' by the ',pointInk('x-coordinate'),'. Enter the product.'],
-  ['Isolate b. Add the opposite of the product to both sides. Enter b.']
+  ['3 · Substitute the ',pointInk('point'),' and ',slopeInk('slope'),' into y = mx + b. Enter the x-coordinate of the marked point.'],
+  ['4 · Multiply the ',slopeInk('slope'),' by the ',xInk('x-coordinate'),'. Enter the product to simplify the equation.'],
+  ['5 · Subtract the product from both sides to get b alone. Enter the y-intercept.']
  ];
  const formulas=[
   [yInk(yy),' = (',slopeInk(mx),')(',['slot',''],') + b'],
@@ -1140,11 +1186,11 @@ function renderGuideStep(){
  }
  $('guideHint').hidden=g.done;
  $('guideNext').textContent=g.done?(g.tutorial?'Start Level 4':'Back to game'):'Check step';
- $('guideFeedback').textContent=g.done?'Correct! Transfer your equation to the game.':'Step '+(g.step+1)+' of 3';
+ $('guideFeedback').textContent=g.done?'Correct! Transfer your equation to the game.':'Algebra step '+(g.step+1)+' of 3';
 }
 function guideHintText(){
  const g=guideState,[x,y]=g.q,m=g.p[2];
- return ['The point is (x, y). Use its first coordinate.','Multiply '+mathText(m)+' by '+mathText(x)+'. Keep the sign.','Subtract '+mathText(m*x)+' from both sides: b = '+mathText(y)+' - ('+mathText(m*x)+').'][g.step];
+ return ['The point is (x, y). Use its first coordinate, shown in green.','Multiply '+mathText(m)+' by '+mathText(x)+'. Keep the sign.','Subtract '+mathText(m*x)+' from both sides: b = '+mathText(y)+' - ('+mathText(m*x)+').'][g.step];
 }
 $('guideForm').onsubmit=e=>{
  e.preventDefault();const g=guideState;if(!g)return;
