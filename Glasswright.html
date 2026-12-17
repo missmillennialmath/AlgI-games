@@ -327,7 +327,18 @@ else if(n==='Petal Grand Mosaic'){let q=(a,h,k)=>({family:'Quadratic',a,h,k,b:2}
 return ps.map((p,i)=>({...p,name:'Pane '+(i+1)}));}
 targets=function(){let n=state.picture;return ['The Harlequin','Harlequin Grand Mosaic','Compass Grand Mosaic','Petal Grand Mosaic'].includes(n)?art48(n):prior48()};
 for(const list of [designs,cute])for(const d of list){if(!['The Harlequin','Harlequin Grand Mosaic','Compass Grand Mosaic','Petal Grand Mosaic'].includes(d[0]))continue;let ps=art48(d[0]);d[1]=[...new Set(ps.flatMap(p=>p.cs.map(c=>c.family)).filter(f=>!['Horizontal','Vertical'].includes(f)))];counts16.set(d[0],ps.reduce((a,p)=>a+traceEdges(p).length,0))}choices();
-</script><script>for(let i=cute.length-1;i>=0;i--)if(/^(Compass|Harlequin|Cascade|Flame|Crystal|Chevron|Ribbon|Silk|Petal|Rosette) (Trio|Window|Lattice|Tapestry|Grand Mosaic)$/.test(cute[i][0])||cute[i][0]==='The Harlequin')cute.splice(i,1);</script></body></html>
+</script><script>for(let i=cute.length-1;i>=0;i--)if(/^(Compass|Harlequin|Cascade|Flame|Crystal|Chevron|Ribbon|Silk|Petal|Rosette) (Trio|Window|Lattice|Tapestry|Grand Mosaic)$/.test(cute[i][0])||cute[i][0]==='The Harlequin')cute.splice(i,1);</script><script>
+// Exact noninteger linear constants: trace assistance, without changing geometry.
+function fractional70(e){return e&&['Vertical','Horizontal','Linear'].includes(e.family)&&Number.isFinite(e.k)&&Math.abs(e.k-Math.round(e.k))>1e-8;}
+const setup70=setupSequence;
+setupSequence=function(){setup70();const q=tracing();if(!q)return;const e=traceEdges(q)[traceData().i],d=$('bounds').firstElementChild;if(!fractional70(e)||!d)return;const fam=d.querySelector('.fam');
+ function assist70(){if(fam.value!==e.family)return;const input=d.querySelector('.k');if(!input)return;input.value=fmt56(e.k);input.readOnly=true;input.style.background='#e7dfd1';input.style.color='#40313a';const label=input.closest('label');if(label&&!label.querySelector('.exact70')){const note=document.createElement('small');note.className='exact70';note.textContent=' • Exact value provided';label.append(note);}}
+ const prev=fam.onchange;fam.onchange=function(){prev?.call(this);assist70()};assist70();
+};
+const render70=render;
+render=function(g=ctx,clean=false){render70(g,clean);if(clean||g!==ctx)return;const q=tracing();if(!q)return;const e=traceEdges(q)[traceData().i];if(!fractional70(e))return;const scale=400/view.r,X=x=>400+(x-view.x)*scale,Y=y=>400-(y-view.y)*scale;let x=e.family==='Vertical'?X(e.k):X(e.family==='Linear'?0:(q.xmin+q.xmax)/2),y=e.family==='Vertical'?400:Y(e.k);const off=x<0||x>800||y<0||y>800;const label=(e.family==='Vertical'?'x = ':e.family==='Horizontal'?'y = ':'b = ')+fmt56(e.k)+(off?' (off-screen)':'');g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.setLineDash([]);g.font='bold 17px system-ui';g.textBaseline='middle';const w=g.measureText(label).width+18;x=Math.max(5,Math.min(795-w,x+10));y=Math.max(17,Math.min(783,y-18));g.fillStyle='#fff7e4';g.fillRect(x,y-14,w,28);g.strokeStyle='#176d94';g.lineWidth=1.5;g.strokeRect(x,y-14,w,28);g.fillStyle='#174e69';g.fillText(label,x+9,y);g.restore();};
+</script>
+</body></html>
 <script>
 let solder50=null;
 function afterSolder50(fn){if(solder50)solder50.after.push(fn);else fn()}
@@ -477,4 +488,26 @@ if(shade){shade.style.display='none';}op.style.display='block';op.style.width='1
 let feedback=document.createElement('div');feedback.setAttribute('aria-live','polite');row.after(feedback);let check=$('seqCheck'),old=check.onclick;check.onclick=function(){let valid=false;try{valid=Math.abs(num(k.value)-e.k)<1e-6}catch{}let good=op.value===e.op;k.style.outline=valid?'2px solid #26834b':'2px solid #bd3847';op.style.outline=good?'2px solid #26834b':'2px solid #bd3847';feedback.textContent=(good?'✓ Inequality sign':'✕ Check inequality sign')+' · '+(valid?'✓ Constant':'✕ Check constant');if(!valid||!good){$('status').textContent='Keep the green answers and revise the red components.';return}old.call(this)};
 op.addEventListener('change',()=>{op.style.outline='';feedback.textContent='';op.dispatchEvent(new Event('input',{bubbles:true}))});k.addEventListener('input',()=>{k.style.outline='';feedback.textContent=''});
 };
-</script><style>.vertical68{display:grid;grid-template-columns:auto minmax(85px,1fr) minmax(100px,1fr);align-items:end;gap:12px;padding:12px 4px}.vertical68 strong{font-size:2rem;padding-bottom:8px}.vertical68 label{display:flex;flex-direction:column;gap:6px;font-weight:700}.vertical68 input,.vertical68 select{box-sizing:border-box;width:100%!important;min-height:48px;font-size:1.4rem!important;text-align:center}.vertical68+div{font-weight:600;margin:6px 0}</style>
+</script><style>.vertical68{display:grid;grid-template-columns:auto minmax(85px,1fr) minmax(100px,1fr);align-items:end;gap:12px;padding:12px 4px}.vertical68 strong{font-size:2rem;padding-bottom:8px}.vertical68 label{display:flex;flex-direction:column;gap:6px;font-weight:700}.vertical68 input,.vertical68 select{box-sizing:border-box;width:100%!important;min-height:48px;font-size:1.4rem!important;text-align:center}.vertical68+div{font-weight:600;margin:6px 0}</style><style>
+#panes{display:grid;gap:8px;margin:10px 0}#panes .guidedPane{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:48px;background:#fffaf0;color:#422b34;border:2px solid #cbbba3;border-radius:9px;padding:9px}#panes .guidedPane[aria-pressed=true]{border-color:#78354e;background:#f1dce4;box-shadow:0 0 0 2px #78354e}#panes .paneSwatch{width:25px;height:25px;border:1px solid #827d76;border-radius:5px;flex:none}#paneHelp70{font-size:.9rem;line-height:1.4;color:#503a40}#panePaint70:disabled{opacity:.5;cursor:not-allowed}
+</style><script>
+// Guided customization must never enter the mathematical editor.
+let cosmeticPane70=null, cosmeticState70=null;
+const edit70=edit,paint70=paint,refresh70=refresh;
+const paintButton70=document.querySelector('button[onclick="paint()"]');paintButton70.id='panePaint70';
+const actions70=document.querySelector('button[onclick="duplicate()"] ').parentElement;
+const help70=document.createElement('p');help70.id='paneHelp70';help70.setAttribute('aria-live','polite');$('panes').before(help70);
+function guided70(){return state&&state.mode!=='Free Draw'}
+function paneList70(){
+ if(!state)return;
+ if(!guided70()){cosmeticPane70=null;cosmeticState70=null;actions70.style.display='';help70.textContent='Select a pane to edit its shape or appearance.';paintButton70.disabled=false;paintButton70.textContent='Apply to selected pane';return;}
+ if(cosmeticState70!==state||!state.panes.includes(cosmeticPane70)){cosmeticPane70=null;cosmeticState70=state;}
+ actions70.style.display='none';$('panes').replaceChildren();
+ help70.textContent=cosmeticPane70?'Selected completed pane '+(state.panes.indexOf(cosmeticPane70)+1)+'. Change its color or texture without changing your current math task.':state.panes.length?'Choose a completed pane below to change its color or texture only. Your current math task stays active.':'Completed panes will appear here. Finish your first pane to customize it.';
+ state.panes.forEach((p,i)=>{let b=document.createElement('button');b.type='button';b.className='guidedPane';b.setAttribute('aria-pressed',String(p===cosmeticPane70));let sw=document.createElement('span');sw.className='paneSwatch';sw.style.background=p.color;let t=document.createElement('span');t.textContent='Pane '+(i+1)+' · '+(p===cosmeticPane70?'Selected':'Completed');b.append(sw,t);b.onclick=()=>edit(i);$('panes').append(b)});
+ paintButton70.disabled=!cosmeticPane70;paintButton70.textContent=cosmeticPane70?'Apply color & texture to pane '+(state.panes.indexOf(cosmeticPane70)+1):'Select a completed pane first';
+}
+edit=function(i){if(!guided70())return edit70(i);let p=state.panes[i];if(!p)return;cosmeticState70=state;cosmeticPane70=p;$('color').value=p.color;$('material').value=p.material;paneList70();};
+paint=function(){if(!guided70())return paint70();if(cosmeticState70!==state||!state.panes.includes(cosmeticPane70))return;cosmeticPane70.color=$('color').value;cosmeticPane70.material=$('material').value;paneList70();render();persist();};
+refresh=function(save=true){if(guided70())selected=-1;refresh70(save);paneList70();};
+</script>
