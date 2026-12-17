@@ -1,2 +1,10 @@
-# Mortal Coefficient Beta 1 — private test build
-Open mortal-coefficient.html locally or serve this directory over HTTP. Keep all folders alongside the HTML. Do not publish audio until individual licenses are verified. Beta 2 connects math-step outcomes to the matching sprite animation: correct answers trigger punches, kicks, heavy strikes, or energy blasts; a first miss triggers a counterattack; a second miss ends the fight; and a completed ordered pair triggers the knockout. Apprentice and Cybernetic Warrior animations use the 4×5 sprite sheets with four-frame idle loops at 300 ms per frame (about 1.2 seconds per loop). Lord Coefficius retains his dedicated boss poses. Autosave stores level checkpoints, not individual math steps. JSON identity checks are not tamper-proof. Browser and school Chromebook testing remain pending. Fraction handling and level difficulty require classroom review; equivalent numeric fractions/decimals accepted, not arbitrary expressions. Certificate is printable HTML. 
+# Glasswright: Bound in Glass
+
+Beta 67 — first GitHub Pages upload
+
+1. Extract this ZIP.
+2. Upload index.html, .nojekyll and README.md to the root of your GitHub repository (or the intended game subfolder in your existing Pages repository). Do not upload the ZIP itself.
+3. For a standalone repository, go to Settings > Pages, select Deploy from a branch, main, / (root), and Save.
+4. Open the published Pages URL. Test sign-in, Trace & Create, Mystery Mosaic, Free Draw, and save/export/import before assigning to students.
+
+The game is a standalone HTML file with embedded assets. Teacher solution galleries are intentionally excluded from the public package. Browser storage may be restricted on school Chromebooks; use manual save export/import as a backup.
