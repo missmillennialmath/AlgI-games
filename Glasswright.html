@@ -510,4 +510,72 @@ function paneList70(){
 edit=function(i){if(!guided70())return edit70(i);let p=state.panes[i];if(!p)return;cosmeticState70=state;cosmeticPane70=p;$('color').value=p.color;$('material').value=p.material;paneList70();};
 paint=function(){if(!guided70())return paint70();if(cosmeticState70!==state||!state.panes.includes(cosmeticPane70))return;cosmeticPane70.color=$('color').value;cosmeticPane70.material=$('material').value;paneList70();render();persist();};
 refresh=function(save=true){if(guided70())selected=-1;refresh70(save);paneList70();};
+</script><script>
+// Persistent per-student project library; keep legacy resume key compatible.
+const basePersist71=persist, baseEnter71=enter, baseReset71=resetEditor, basePanel71=panel, baseSave71=saveFile, baseHome71=home;
+let entering71=false, restore71=null, active71=null;
+const clone71=o=>JSON.parse(JSON.stringify(o));
+const prefix71=i=>'glasswright:projects:'+key(i)+':';
+const projectKey71=s=>prefix71(s.identity)+s.projectId;
+const status71=document.createElement('p');status71.id='saveStatus71';status71.setAttribute('role','status');$('modeTitle').after(status71);
+function visibleStudio71(){return $('studio').style.display==='block'}
+function fields71(){return [...document.querySelectorAll('#bounds input,#bounds select,#edgeLo,#edgeHi,#challenge input,#paneName,#xmin,#xmax,#ymin,#ymax,#color,#material')];}
+function capture71(){return fields71().map(el=>({id:el.id,cls:el.className,value:el.value}));}
+function apply71(saved){if(!Array.isArray(saved))return;let fields=fields71();if(fields.length!==saved.length)return;fields.forEach((el,i)=>{let a=saved[i];if(el.id===a.id&&el.className===a.cls&&!el.readOnly&&!el.disabled){el.value=a.value}});}
+function ensure71(){if(!state.projectId)state.projectId=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+function store71(){if(!state||entering71||active71!==state)return;ensure71();state.savedAt=Date.now();state.savedView=clone71(view);state.savedPlot=state.mode==='Mystery Mosaic'?{step:state.step,data:clone71(plot)}:null;state.savedEditor={step:state.step,boundary:state.boundaryWork?.i??null,fields:capture71()};try{let raw=JSON.stringify(state);localStorage.setItem(projectKey71(state),raw);localStorage.setItem('glasswright:'+key(state.identity),raw);status71.textContent='✓ Autosaved on this device';}catch(e){status71.textContent='Autosave unavailable or storage full. Export your project JSON to keep your work.';}}
+persist=store71;
+resetEditor=function(){baseReset71();if(entering71&&restore71?.savedPlot?.step===state.step&&state.mode==='Mystery Mosaic')plot=clone71(restore71.savedPlot.data);};
+enter=function(){entering71=true;restore71=state;ensure71();try{baseEnter71();if(state.savedView&&Number.isFinite(state.savedView.r)&&state.savedView.r>0)view=clone71(state.savedView);let ed=state.savedEditor;if(ed&&ed.step===state.step&&ed.boundary===(state.boundaryWork?.i??null))apply71(ed.fields);render();}finally{entering71=false;restore71=null;active71=state;}store71();};
+panel=function(){basePanel71();if(!entering71&&state?.mode==='Mystery Mosaic')store71();};
+// Save after user interactions, including partial typed answers and mystery points.
+for(const event of ['input','change','click','pointerup'])document.addEventListener(event,()=>{if(visibleStudio71()&&state&&!entering71)store71();});
+window.addEventListener('pagehide',()=>{if(visibleStudio71())store71()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&visibleStudio71())store71()});
+saveFile=function(){store71();baseSave71()};
+home=function(){store71();baseHome71()};
+function library71(){if(!validName())return;const i=identity(),pre=prefix71(i);let entries=[];try{let legacy=localStorage.getItem('glasswright:'+key(i));if(legacy){let p=JSON.parse(legacy);if(!p.projectId){p.projectId='legacy';localStorage.setItem(projectKey71(p),JSON.stringify(p));}}for(let n=0;n<localStorage.length;n++){let k=localStorage.key(n);if(k.startsWith(pre)){let p=JSON.parse(localStorage.getItem(k));if(key(p.identity)===key(i))entries.push(p);}}}catch(e){$('homeStatus').textContent='Local storage unavailable. Import your saved JSON instead.';return;}entries.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));let box=$('libraryList71');box.replaceChildren();if(!entries.length)box.textContent='No saved artwork yet. Start a project to build your gallery.';for(let p of entries){let row=document.createElement('div');row.className='savedRow71';let done=p.mode!=='Free Draw'&&p.step>=(registry54[p.picture]?.length||Infinity);let h=document.createElement('strong');h.textContent=p.mode==='Mystery Mosaic'&&!done?'Unfinished mystery':p.picture&&p.mode!=='Free Draw'?p.picture:'Free Draw artwork';let info=document.createElement('p');info.textContent=p.mode+' · '+p.panes.length+' panes · '+(done?'Completed':'Saved project')+(p.savedAt?' · '+new Date(p.savedAt).toLocaleString():'');let b=document.createElement('button');b.textContent=done?'Open artwork':'Continue project';b.onclick=()=>{if(visibleStudio71())store71();$('library71').close();state=clone71(p);enter();if(done)showGallery();};row.append(h,info,b);box.append(row);}$('library71').showModal();}
+let dialog71=document.createElement('dialog');dialog71.id='library71';dialog71.innerHTML='<h2>My saved artwork &amp; progress</h2><p>Saved on this browser for your name and class hour. Export JSON for a portable backup.</p><div id="libraryList71"></div><button type="button" onclick="document.getElementById(\'library71\').close()">Close gallery</button>';document.body.append(dialog71);
+let libraryButton71=document.createElement('button');libraryButton71.textContent='My saved artwork & progress';libraryButton71.onclick=library71;document.querySelector('.craftUtilities').append(libraryButton71);
+</script><style>#saveStatus71{font-size:.85rem;color:#e9d5a5}#library71{background:#fcf1dc;color:#422b34;border:2px solid #9d7180;border-radius:16px;width:min(620px,90vw);max-height:85vh;overflow:auto;padding:24px}#library71::backdrop{background:#19121caa}.savedRow71{border:1px solid #cbbba3;border-radius:10px;padding:14px;margin:10px 0}.savedRow71 p{margin:8px 0}</style>
+<style>#recolor72{background:#fcf1dc;color:#422b34;border:2px solid #9d7180;border-radius:14px;padding:20px;width:min(390px,90vw)}#recolor72::backdrop{background:#19121c44}#recolor72 .swatch{width:40px;height:40px;border:2px solid #8c7775;margin:4px;border-radius:8px}#recolor72 input[type=color]{width:100%;height:48px}#recolor72 button:not(.swatch){background:#78354e;color:white}#recolorToggle72[aria-pressed=true]{outline:3px solid #26a9dc}#canvas,#galleryCanvas{cursor:crosshair}</style><script>
+(()=>{
+let target=null, owner=null, painting=false;
+const d=document.createElement('dialog');d.id='recolor72';d.innerHTML='<h2 id="recolorHeading72">Recolor pane</h2><p>Choose a color. Click the selected pane again to deselect it. Changes save automatically.</p><div id="recolorSwatches72"></div><label>Custom color <input type="color" id="recolorColor72"></label><label>Glass texture <select id="recolorTexture72"><option>Rippled</option><option>Smooth</option><option>Hammered</option></select></label><button type="button" id="recolorDone72">Done</button>';document.body.append(d);
+const toggle=document.createElement('button');toggle.id='recolorToggle72';toggle.type='button';toggle.textContent='🎨 Recolor panes';toggle.setAttribute('aria-pressed','false');cv.before(toggle);
+function mode(v){painting=v;toggle.setAttribute('aria-pressed',String(v));toggle.textContent=v?'✓ Recoloring — return to graphing':'🎨 Recolor panes';}
+toggle.onclick=()=>mode(!painting);
+function update(){if(!state||owner!==state||!state.panes.includes(target))return;target.color=$('recolorColor72').value;target.material=$('recolorTexture72').value;render();if($('gallery').style.display==='flex')render($('galleryCanvas').getContext('2d'),true);paneList70();persist();}
+for(const color of C){let b=document.createElement('button');b.type='button';b.className='swatch';b.style.background=color;b.setAttribute('aria-label','Use color '+color);b.onclick=()=>{$('recolorColor72').value=color;update()};$('recolorSwatches72').append(b)}
+$('recolorColor72').oninput=update;$('recolorTexture72').onchange=update;$('recolorDone72').onclick=()=>d.close();
+function open(i){const next=state.panes[i];if(!next)return;if(d.open&&owner===state&&target===next){target=null;owner=null;d.close();render();if($('gallery').style.display==='flex')render($('galleryCanvas').getContext('2d'),true);return;}target=next;owner=state;$('recolorHeading72').textContent='Recolor pane '+(i+1);$('recolorColor72').value=target.color;$('recolorTexture72').value=target.material;if(!d.open)d.show();render();if($('gallery').style.display==='flex')render($('galleryCanvas').getContext('2d'),true);}
+function hit(e,canvas){let r=canvas.getBoundingClientRect();let x=view.x+((e.clientX-r.left)/r.width-.5)*2*view.r,y=view.y-((e.clientY-r.top)/r.height-.5)*2*view.r;return state.panes.findLastIndex(p=>inside(p,x,y));}
+const old=cv.onpointerdown;cv.onpointerdown=function(e){if(!state||$('pan').checked)return old.call(this,e);if(state.mode==='Mystery Mosaic'&&state.step<targets().length&&!painting)return old.call(this,e);let i=hit(e,cv);if(i>=0){open(i);return}if(!painting)return old.call(this,e);};
+$('galleryCanvas').addEventListener('click',e=>{if(!state)return;let i=hit(e,$('galleryCanvas'));if(i>=0)open(i)});
+const prevEnter=enter;enter=function(){mode(false);prevEnter();toggle.hidden=state.mode!=='Mystery Mosaic';};
+const prevList=paneList70;paneList70=function(){prevList();if(!state)return;toggle.hidden=state.mode!=='Mystery Mosaic';if(guided70()){paintButton70.style.display='none';help70.textContent=state.mode==='Mystery Mosaic'?'Use Recolor panes to change completed glass without plotting points.':'Click any completed pane on the artwork to recolor it.';$('panes').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>open(i));}else{paintButton70.style.display='';help70.textContent='Click glass on the artwork to recolor it. Use the pane list to edit its equations.';}};
+// Selection is cosmetic only; never changes the active math boundary.
+const render73=render;
+function highlight73(g){
+ if(!d.open||!state||owner!==state||!state.panes.includes(target))return;
+ const scale=400/view.r, X=x=>400+(x-view.x)*scale,Y=y=>400-(y-view.y)*scale;
+ let runs=[],run=[];
+ for(let i=0;i<=800;i++){let x=view.x+(i-400)/scale,l=target.ymin,h=target.ymax;
+ if(x<target.xmin||x>target.xmax){l=1;h=0}else for(const c of target.cs){if(c.family==='Vertical'){if(c.op.startsWith('>')?x<c.k:x>c.k){l=1;h=0;break}}else{let v=val(c,x);if(c.op.startsWith('>'))l=Math.max(l,v);else h=Math.min(h,v)}}
+ if(Number.isFinite(l)&&Number.isFinite(h)&&l<=h){run.push([i,Y(h),Y(l)])}else if(run.length){runs.push(run);run=[];}}
+ if(run.length)runs.push(run);if(!runs.length)return;
+ g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.lineJoin='round';g.lineCap='round';g.beginPath();
+ for(const r of runs){g.moveTo(r[0][0],r[0][1]);for(const a of r)g.lineTo(a[0],a[1]);for(let i=r.length-1;i>=0;i--)g.lineTo(r[i][0],r[i][2]);g.closePath();}
+ g.strokeStyle='#403744';g.lineWidth=6;g.stroke();g.shadowColor='#ffffff';g.shadowBlur=15;g.strokeStyle='#ffffff';g.lineWidth=3;g.stroke();g.shadowBlur=0;
+ const pts=runs.flat().filter(a=>a[2]>=0&&a[1]<=800);if(pts.length){const a=pts.reduce((best,p)=>Math.min(800,p[2])-Math.max(0,p[1])>Math.min(800,best[2])-Math.max(0,best[1])?p:best);let x=a[0],y=(Math.max(0,a[1])+Math.min(800,a[2]))/2;
+ const label='Selected pane for editing';g.font='bold 17px system-ui';const w=g.measureText(label).width+20;let bx=Math.max(8,Math.min(792-w,x-w/2)),by=y>65?Math.max(8,y-65):Math.min(760,y+40);let ey=by<y?by+32:by;
+ g.beginPath();g.moveTo(bx+w/2,ey);g.lineTo(x,y);g.strokeStyle='#403744';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.fillStyle='#fffdf7';g.fillRect(bx,by,w,32);g.strokeStyle='#403744';g.lineWidth=2;g.strokeRect(bx,by,w,32);g.fillStyle='#403744';g.textBaseline='middle';g.fillText(label,bx+10,by+16);}
+ g.restore();
+}
+render=function(g=ctx,clean=false){render73(g,clean);if(g===ctx||g.canvas===$('galleryCanvas'))highlight73(g);};
+d.addEventListener('close',()=>{if(d.open)return;target=null;owner=null;render();if($('gallery').style.display==='flex')render($('galleryCanvas').getContext('2d'),true);});
+const enter73=enter;enter=function(){if(d.open)d.close();target=null;owner=null;enter73();};
+const home73=home;home=function(){if(d.open)d.close();target=null;owner=null;home73();};
+const hint=cv.nextElementSibling;if(hint&&hint.tagName==='P')hint.textContent='Click completed glass to recolor it. In Mystery Mosaic, turn on Recolor panes first. Use Pan tool to move the graph.';
+})();
 </script>
+<style>#recolor72[open]{position:fixed;inset:auto 12px 12px auto;margin:0;z-index:1200;max-height:55vh;overflow:auto;box-shadow:0 8px 30px #0006;width:min(340px,85vw)}#recolor72 h2{margin-top:0}</style>
