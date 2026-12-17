@@ -1,1 +1,1 @@
-Replace mortal-coefficient.html only. Retains menu v3 and existing asset paths. Browser interaction not verified.
+Overwrite Glasswright.html in the repository root. The title art is embedded. Replace the Glasswright card in home.html with the separately supplied card snippet.
