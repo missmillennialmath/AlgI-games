@@ -1536,7 +1536,7 @@ function markText91(e,marks){
 function setMarks91(e,marks){
  if(plot.phase!=='domain91')return;
  if(!marks.every(Number.isFinite))return;
- plot.marks91=marks.slice(0,2);plot.msg=marks.length===2?'Check the highlighted interval, then erase and solder.':'Select the other endpoint.';plot.error91=false;panel();render();saveMystery91()
+ plot.marks91=marks.slice(0,2);plot.msg=marks.length===2?'Check your highlighted interval, then click Erase and solder.':marks.length===1?'Select the other endpoint.':'Highlight both endpoints.';plot.error91=false;panel();render();saveMystery91()
 }
 function makePointGuide91(ch,e){
  const axis=mysteryAxis89(e),other=axis==='x'?'y':'x';
@@ -1589,27 +1589,29 @@ panel=function(){
  add('h3',equation61(e.c),'mysteryEquation91');
  add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
  if(stage==='points'){
-  add('p','Plot ANY TWO different points on the function.','mysteryInstruction91');
+  add('p','Click the graph to plot ANY TWO different points on the function.','mysteryInstruction91');
   add('p','Points may be outside the restriction. You will highlight the correct '+(vertical?'range':'domain')+' in the next step.','mysterySupport91');
   add('strong',plot.pts.length+' / 2 points plotted on Boundary '+(plot.i+1),'pointCount91');
   for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')','pointDone89');
-  if(plot.pts.length<2){
-   const entry=document.createElement('div');entry.className='pointEntry89';const fields=['x','y'].map(k=>{const l=document.createElement('label');l.textContent=k+' = ';const el=document.createElement('input');el.inputMode='decimal';el.placeholder=k;el.setAttribute('aria-label',k+' coordinate');l.append(el);entry.append(l);return el});ch.append(entry);
-   btn('Plot point',()=>{try{recordPoint91(e,fields.map(i=>num(i.value)))}catch(err){sayMystery91(err.message,true)}});
-   makePointGuide91(ch,e)
-  }
   btn('Sketch outline of function',()=>beginSketch91(e),plot.pts.length!==2);
  }else if(stage==='domain91'){
   add('p','Highlight the '+(vertical?'range along the y-axis':'domain along the x-axis')+'.','mysteryInstruction91');
   add('p','Drag between the two endpoints on the axis, or tap the endpoints one at a time.','mysterySupport91');
   add('p',markText91(e,plot.marks91),'highlightRead91');
+  const readyToSolder=plot.marks91.length===2;
+  const solderButton=btn('',()=>startErase91(e),!readyToSolder);
+  solderButton.classList.add('solderNext92');
+  solderButton.setAttribute('aria-label','Erase and solder'+(readyToSolder?' — next step':' — select both endpoints first'));
+  const solderCue=document.createElement('span');solderCue.className='solderCue92';solderCue.textContent=readyToSolder?'Next step':'Select both endpoints first';
+  const solderLabel=document.createElement('strong');solderLabel.textContent='Erase and solder';
+  const solderArrow=document.createElement('span');solderArrow.className='solderArrow92';solderArrow.textContent='→';solderArrow.setAttribute('aria-hidden','true');
+  solderLabel.append(solderArrow);solderButton.append(solderCue,solderLabel);
   const detail=document.createElement('details');detail.className='pointHelper89';const summary=document.createElement('summary');summary.textContent='Enter exact endpoints instead';detail.append(summary);
   const inputs=document.createElement('div');inputs.className='pointEntry89';
   const fields=['Minimum '+axis,'Maximum '+axis].map((name,i)=>{const l=document.createElement('label');l.textContent=name;const el=document.createElement('input');el.inputMode='decimal';el.placeholder=axis;el.setAttribute('aria-label',name+' highlight endpoint');if(plot.marks91[i]!==undefined)el.value=display61(plot.marks91[i]);l.append(el);inputs.append(l);return el});
   detail.append(inputs);const apply=document.createElement('button');apply.type='button';apply.textContent='Highlight interval';apply.onclick=()=>{try{setMarks91(e,fields.map(el=>num(el.value)))}catch(err){sayMystery91(err.message,true)}};detail.append(apply);ch.append(detail);
   const tools=document.createElement('div');tools.className='intervalTools91';ch.append(tools);
   for(const [text,fn] of [['Clear highlight',()=>setMarks91(e,[])],['Fit axis',()=>{view={...view};mysteryFit91(e);render();saveMystery91()}]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;tools.append(b)}
-  btn('Erase and solder',()=>startErase91(e),plot.marks91.length!==2);
  }else if(stage==='erase91'){
   add('p','Erasing outside the restriction, then soldering the correct edge…','mysteryInstruction91');
  }else{
@@ -1626,12 +1628,12 @@ plotClick=function(x,y,tol){
  if(plot.phase!=='points')return;
  if(plot.pts.length===2){sayMystery91('Click Sketch outline of function to continue.');return}
  const t=independent89(e,[x,y]),eps=Math.min(Math.max(tol||0,.00001),.35);
- // Snap graph clicks to common grid coordinates and exact sample points; typed entry accepts any valid point.
+ // Snap graph clicks to common grid coordinates and exact sample points.
  const candidates=[Math.round(t),Math.round(t*2)/2,...expected(e).map(q=>independent89(e,q))].map(v=>point89(e,v));
  const q=candidates.filter(p=>p.every(Number.isFinite)&&Math.hypot(p[0]-x,p[1]-y)<=eps).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
  if(q){recordPoint91(e,q);return}
  const fallback=point89(e,Number(t.toFixed(3)));
- if(fallback.every(Number.isFinite)&&Math.hypot(fallback[0]-x,fallback[1]-y)<=Math.min(eps,.10))recordPoint91(e,fallback);else sayMystery91('Choose a point on the function. For an exact fraction or decimal, enter the coordinates.',true)
+ if(fallback.every(Number.isFinite)&&Math.hypot(fallback[0]-x,fallback[1]-y)<=Math.min(eps,.10))recordPoint91(e,fallback);else sayMystery91('Click a point on the function. Zoom in if you need to plot more precisely.',true)
 };
 // World-to-canvas paths, including vertical lines and nonlinear functions.
 function graphXY91(q){const scale=400/view.r;return [400+(q[0]-view.x)*scale,400-(q[1]-view.y)*scale]}
@@ -1741,7 +1743,7 @@ function startErase91(e){
 // Old tutorial pages would otherwise describe the discarded endpoint-only workflow.
 lessons['Mystery Mosaic']=[
  ['Welcome to Mystery Mosaic','Reveal a secret stained-glass picture by building each boundary. You are given the inequalities.'],
- ['1. Plot two points','Plot any two different points on the function, even outside the restriction. Click the graph or enter exact coordinates.'],
+ ['1. Plot two points','Click the graph to plot any two different points on the function, even outside the restriction.'],
  ['2. Sketch the outline','Click Sketch outline of function. The full function appears as a dotted purple curve or line.'],
  ['3. Highlight the restriction','Drag or tap the two endpoints along the x-axis. For a vertical line, highlight along the y-axis instead. Click Erase and solder.'],
  ['4. Choose the shading','Use the inequality sign to select above or below, or left or right for vertical boundaries. A correct choice completes the edge.'],
@@ -1768,4 +1770,23 @@ lessons['Mystery Mosaic']=[
 #studio #challenge .shadeOption91 strong{font-size:15px}
 #studio #challenge .shadeOption91 span{font-size:12px}
 #studio #challenge .shadeOption91:hover,#studio #challenge .shadeOption91:focus-visible{background:#f0e6f7!important;border-color:#176d94}
+
+#studio #challenge button.solderNext92{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ min-height:74px;width:100%;margin:12px 0 15px;padding:10px 12px;
+ border:2px solid #8b510e;border-radius:10px;background:linear-gradient(180deg,#ffdf80,#efae37)!important;
+ color:#3d260b!important;box-shadow:0 0 0 3px #eac37155,0 4px 0 #9b621b,0 6px 12px #714b1630;
+ white-space:normal;line-height:1.15;cursor:pointer;
+}
+#studio #challenge button.solderNext92 .solderCue92{font-size:12px;font-weight:850;letter-spacing:.10em;text-transform:uppercase}
+#studio #challenge button.solderNext92 strong{font-size:clamp(18px,1.7vw,22px);font-weight:900}
+#studio #challenge button.solderNext92 .solderArrow92{display:inline-block;margin-left:9px;font-size:1.15em;line-height:1}
+#studio #challenge button.solderNext92:not(:disabled):hover{background:linear-gradient(180deg,#ffeaaa,#ffc34d)!important;box-shadow:0 0 0 4px #eac37190,0 4px 0 #9b621b}
+#studio #challenge button.solderNext92:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #9b621b}
+#studio #challenge button.solderNext92:focus-visible{outline:3px solid #186f99;outline-offset:4px}
+#studio #challenge button.solderNext92:disabled{opacity:1;cursor:not-allowed;color:#665c52!important;background:#e8e1d7!important;border:2px dashed #a89d8c;box-shadow:none}
+#studio #challenge button.solderNext92:disabled .solderCue92{font-size:11px;letter-spacing:.03em;text-transform:none}
+#studio #challenge button.solderNext92:disabled .solderArrow92{visibility:hidden}
+#studio #challenge .intervalTools91 button{min-height:34px;background:#fff9ef!important;color:#64465b!important;border:1px solid #b5a293;font-size:13px;font-weight:650}
+#studio #challenge .intervalTools91 button:hover,#studio #challenge .intervalTools91 button:focus-visible{background:#f5e6df!important;border-color:#90607a}
 </style>
