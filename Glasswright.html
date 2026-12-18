@@ -1493,7 +1493,30 @@ function recordPoint91(e,p){
   if(plot.pts.some(r=>samePoint89(r,q)))throw Error('Choose a different point on the function.');
   if(plot.pts.length>=2)throw Error('Two points are ready. Click Sketch outline of function.');
   plot.pts.push(q);sayMystery91(plot.pts.length===2?'Both points are correct. Sketch the full function.':'Correct point! Plot one more.');
+  if(plot.pts.length===2)showSketchPrompt95(e);
  }catch(err){sayMystery91(err.message,true)}
+}
+// The two-point confirmation is shown once, at the moment the second point is accepted.
+function showSketchPrompt95(e){
+ if(state?.mode!=='Mystery Mosaic'||plot.phase!=='points'||plot.pts.length!==2||$('sketchPrompt95'))return;
+ const owner=state,work=plot,pane=state.step,index=plot.i;
+ const dialog=document.createElement('dialog');
+ if(typeof dialog.showModal!=='function')return;
+ dialog.id='sketchPrompt95';dialog.className='sketchPrompt95';
+ dialog.setAttribute('aria-labelledby','sketchTitle95');dialog.setAttribute('aria-describedby','sketchDesc95');
+ const check=document.createElement('span');check.className='sketchCheck95';check.textContent='✓';check.setAttribute('aria-hidden','true');
+ const title=document.createElement('h2');title.id='sketchTitle95';title.textContent='2 correct points!';
+ const desc=document.createElement('p');desc.id='sketchDesc95';desc.textContent='Now sketch the full outline of the function.';
+ const go=document.createElement('button');go.type='button';go.className='sketchConfirm95';go.textContent='Sketch outline of function →';
+ const review=document.createElement('button');review.type='button';review.className='sketchReview95';review.textContent='Review points';
+ dialog.append(check,title,desc,go,review);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ go.onclick=()=>{
+  dialog.close();
+  if(state===owner&&plot===work&&state.step===pane&&plot.i===index&&plot.phase==='points'&&plot.pts.length===2)beginSketch91(e);
+ };
+ review.onclick=()=>dialog.close();
+ try{dialog.showModal();go.focus({preventScroll:true})}catch(err){dialog.remove()}
 }
 function mysteryFit91(e){
  // Make the actual axis and its endpoints visible, leaving the student's zoom unchanged when possible.
@@ -1515,18 +1538,38 @@ let mysteryHandoff94=null;
 function setMysteryHandoff94(title,next){
  mysteryHandoff94={owner:state,work:plot,step:state.step,index:plot.i,title,next,shown:false};
 }
-function mystHandoff94(ch){
+function currentHandoff96(){
  const handoff=mysteryHandoff94;
- if(!handoff||handoff.owner!==state||handoff.work!==plot||handoff.step!==state.step||handoff.index!==plot.i||plot.phase!=='points'||plot.pts.length!==0)return false;
+ if(state?.mode!=='Mystery Mosaic'||!handoff||handoff.owner!==state||handoff.work!==plot||handoff.step!==state.step||handoff.index!==plot.i||plot.phase!=='points'||plot.pts.length!==0)return null;
+ return handoff;
+}
+function mystHandoff94(host){
+ const handoff=currentHandoff96();if(!handoff)return false;
  const fresh=!handoff.shown;handoff.shown=true;
  const banner=document.createElement('div');banner.className='boundaryHandoff94'+(fresh?' boundaryHandoffFresh94':'');banner.setAttribute('role','status');
  const check=document.createElement('span');check.className='boundaryCheck94';check.textContent='✓';check.setAttribute('aria-hidden','true');
  const copy=document.createElement('div');copy.className='boundaryCopy94';
  const headline=document.createElement('strong');headline.textContent=handoff.title;
  const next=document.createElement('span');next.textContent=handoff.next;
- copy.append(headline,next);banner.append(check,copy);ch.append(banner);
+ copy.append(headline,next);banner.append(check,copy);host.append(banner);
  return true;
 }
+// Use the existing graph-side progress strip, not the math instruction panel.
+// Keep the same banner node through repeated progress refreshes so its animation plays once.
+const baseProgress96=progress20;
+progress20=function(){
+ const handoff=currentHandoff96();
+ paneProgress20.classList.toggle('mysteryProgress96',state?.mode==='Mystery Mosaic');
+ paneProgress20.classList.toggle('graphHandoff96',!!handoff);
+ if(handoff){
+  paneProgress20.hidden=false;
+  if(paneProgress20.handoff96!==handoff||!paneProgress20.querySelector('.boundaryHandoff94')){
+   paneProgress20.replaceChildren();mystHandoff94(paneProgress20);paneProgress20.handoff96=handoff;
+  }
+  return;
+ }
+ paneProgress20.handoff96=null;baseProgress96();
+};
 function completeMysteryPane91(){
  const ps=targets(),p=ps[state.step];if(!p||plot.i<edges(p).length)return;
  const completedPane=state.step+1;
@@ -1606,17 +1649,30 @@ panel=function(){
  normalizeMystery91(e);
  const stage=plot.phase,vertical=mysteryAxis89(e)==='y',axis=mysteryAxis89(e);
  const stageNo=stage==='points'?1:stage==='domain91'?2:stage==='erase91'?3:4;
- const handoffVisible=mystHandoff94(ch);
+ const handoffVisible=!!currentHandoff96();
  add('h4','Boundary '+(plot.i+1)+' of '+list.length);
  add('div','Step '+stageNo+' of 4 · '+['Plot points','Highlight restriction','Erase and solder','Choose shading'][stageNo-1],'mysteryStage91');
  add('h3',equation61(e.c),'mysteryEquation91');
- add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
+ const restrictionCard=add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
+ if(stage==='domain91'){
+  restrictionCard.classList.add('restrictionFocus97');
+  const sparkles=document.createElement('span');sparkles.className='restrictionSparkles97';sparkles.setAttribute('aria-hidden','true');
+  for(const size of ['large','small']){const star=document.createElement('span');star.className='restrictionStar97 '+size;star.textContent='✦';sparkles.append(star)}
+  restrictionCard.append(sparkles);
+ }
  if(stage==='points'){
   add('p','Click the graph to plot ANY TWO different points on the function.','mysteryInstruction91');
   add('p','Points may be outside the restriction. You will highlight the correct '+(vertical?'range':'domain')+' in the next step.','mysterySupport91');
   add('strong',plot.pts.length+' / 2 points plotted on Boundary '+(plot.i+1),'pointCount91');
   for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')','pointDone89');
-  btn('Sketch outline of function',()=>beginSketch91(e),plot.pts.length!==2);
+  const sketchReady=plot.pts.length===2;
+  const sketchBtn=btn('',()=>beginSketch91(e),!sketchReady);
+  sketchBtn.classList.add('solderNext92','sketchNext95');
+  sketchBtn.setAttribute('aria-label','Sketch outline of function'+(sketchReady?' — next step':' — plot two correct points first'));
+  const cue=document.createElement('span');cue.className='solderCue92';cue.textContent=sketchReady?'Next step':'Plot two correct points first';
+  const label=document.createElement('strong');label.textContent='Sketch outline of function';
+  const arrow=document.createElement('span');arrow.className='solderArrow92';arrow.textContent='→';arrow.setAttribute('aria-hidden','true');
+  label.append(arrow);sketchBtn.append(cue,label);
  }else if(stage==='domain91'){
   add('p','Highlight the '+(vertical?'range along the y-axis':'domain along the x-axis')+'.','mysteryInstruction91');
   const axisInstruction=add('p','','mysterySupport91');
@@ -1815,23 +1871,23 @@ lessons['Mystery Mosaic']=[
 #studio #challenge .intervalTools91 button{min-height:34px;background:#fff9ef!important;color:#64465b!important;border:1px solid #b5a293;font-size:13px;font-weight:650}
 #studio #challenge .intervalTools91 button:hover,#studio #challenge .intervalTools91 button:focus-visible{background:#f5e6df!important;border-color:#90607a}
 
-#studio #challenge .boundaryHandoff94{
+#studio #paneProgress20 .boundaryHandoff94{
  position:relative;isolation:isolate;overflow:hidden;display:flex;gap:11px;align-items:center;
- padding:10px 11px;margin:12px 0 14px;background:linear-gradient(120deg,#e7f3e4,#f7edcc);
+ box-sizing:border-box;min-height:62px;padding:8px 11px;margin:0;background:linear-gradient(120deg,#e7f3e4,#f7edcc);
  border:2px solid #5e8e67;border-radius:10px;color:#234a34;
  box-shadow:0 2px 6px #355b4221;min-width:0;
 }
-#studio #challenge .boundaryCheck94{
+#studio #paneProgress20 .boundaryCheck94{
  display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;
  background:#287747;color:#fff;font-size:26px;line-height:1;font-weight:900;
  box-shadow:0 0 0 3px #b8d7aa;
 }
-#studio #challenge .boundaryCopy94{min-width:0;position:relative;z-index:1;line-height:1.25}
-#studio #challenge .boundaryCopy94 strong{display:block;font-size:clamp(17px,1.7vw,20px);font-weight:850;color:#245a36}
-#studio #challenge .boundaryCopy94 span{display:block;margin-top:5px;color:#294c5b;font-size:14px;font-weight:750;overflow-wrap:anywhere}
-#studio #challenge .boundaryHandoffFresh94{animation:handoffArrive94 .45s cubic-bezier(.2,.8,.25,1) both}
-#studio #challenge .boundaryHandoffFresh94 .boundaryCheck94{animation:handoffCheck94 .65s cubic-bezier(.2,.8,.25,1.15) both}
-#studio #challenge .boundaryHandoffFresh94::after{
+#studio #paneProgress20 .boundaryCopy94{min-width:0;position:relative;z-index:1;line-height:1.25}
+#studio #paneProgress20 .boundaryCopy94 strong{display:block;font-size:clamp(17px,1.7vw,20px);font-weight:850;color:#245a36}
+#studio #paneProgress20 .boundaryCopy94 span{display:block;margin-top:5px;color:#294c5b;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+#studio #paneProgress20 .boundaryHandoffFresh94{animation:handoffArrive94 .45s cubic-bezier(.2,.8,.25,1) both}
+#studio #paneProgress20 .boundaryHandoffFresh94 .boundaryCheck94{animation:handoffCheck94 .65s cubic-bezier(.2,.8,.25,1.15) both}
+#studio #paneProgress20 .boundaryHandoffFresh94::after{
  content:'';position:absolute;inset:-15px auto -15px -40%;width:30%;pointer-events:none;
  background:linear-gradient(95deg,transparent,#fff9d8ca,transparent);
  transform:skewX(-18deg);z-index:2;animation:handoffShimmer94 1.05s .3s ease-out both;
@@ -1840,7 +1896,75 @@ lessons['Mystery Mosaic']=[
 @keyframes handoffCheck94{0%{transform:scale(.55)}45%{transform:scale(1.16)}75%{transform:scale(.96)}100%{transform:scale(1)}}
 @keyframes handoffShimmer94{0%{left:-40%;opacity:.85}100%{left:125%;opacity:0}}
 @media(prefers-reduced-motion:reduce){
- #studio #challenge .boundaryHandoffFresh94,#studio #challenge .boundaryHandoffFresh94 .boundaryCheck94{animation:none}
- #studio #challenge .boundaryHandoffFresh94::after{display:none;animation:none}
+ #studio #paneProgress20 .boundaryHandoffFresh94,#studio #paneProgress20 .boundaryHandoffFresh94 .boundaryCheck94{animation:none}
+ #studio #paneProgress20 .boundaryHandoffFresh94::after{display:none;animation:none}
+}
+
+#studio #challenge button.sketchNext95 strong{font-size:clamp(17px,1.6vw,22px)}
+#studio #challenge button.sketchNext95:not(:disabled){animation:sketchReady95 .55s ease-out both}
+@keyframes sketchReady95{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+dialog.sketchPrompt95{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);
+ width:440px;max-height:calc(100vh - 32px);overflow:auto;padding:25px 23px 19px;
+ border:2px solid #ac7930;border-radius:15px;background:#fff6e5;color:#263744;
+ box-shadow:0 0 0 5px #cfa45c55,0 15px 55px #100e16a0;text-align:center;
+ font-family:system-ui,sans-serif;
+}
+dialog.sketchPrompt95[open]{animation:sketchPromptIn95 .28s cubic-bezier(.2,.85,.25,1) both}
+dialog.sketchPrompt95::backdrop{background:#1e152b99}
+dialog.sketchPrompt95 .sketchCheck95{
+ display:grid;place-items:center;width:60px;height:60px;margin:0 auto 12px;border-radius:50%;
+ background:#277746;color:#fff;font-size:38px;font-weight:900;line-height:1;
+ box-shadow:0 0 0 5px #c5e2bc;
+ animation:handoffCheck94 .65s cubic-bezier(.2,.8,.25,1.15) both
+}
+dialog.sketchPrompt95 h2{margin:8px 0;color:#225739;font-size:clamp(24px,5vw,32px);line-height:1.16}
+dialog.sketchPrompt95 p{margin:9px 0 19px;font-size:17px;line-height:1.4;color:#304650}
+dialog.sketchPrompt95 button.sketchConfirm95{
+ display:block;width:100%;box-sizing:border-box;min-height:66px;padding:13px 9px;margin:0 0 12px;
+ background:linear-gradient(#ffdf80,#efae37)!important;color:#3d260b!important;
+ border:2px solid #8b510e;border-radius:10px;box-shadow:0 4px 0 #9b621b;
+ font-size:clamp(19px,4.3vw,23px);font-weight:900;line-height:1.2;
+ white-space:normal;cursor:pointer;
+}
+dialog.sketchPrompt95 button.sketchConfirm95:hover{background:linear-gradient(#ffeaaa,#ffc34d)!important}
+dialog.sketchPrompt95 button.sketchConfirm95:focus-visible,dialog.sketchPrompt95 button.sketchReview95:focus-visible{outline:3px solid #186f99;outline-offset:4px}
+dialog.sketchPrompt95 button.sketchReview95{
+ min-height:38px;padding:6px 14px;background:transparent!important;color:#5d5146!important;
+ border:1px solid #b9a892;border-radius:7px;font-size:14px;font-weight:650;cursor:pointer
+}
+@keyframes sketchPromptIn95{from{opacity:.35;transform:translateY(8px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge button.sketchNext95:not(:disabled),dialog.sketchPrompt95[open],dialog.sketchPrompt95 .sketchCheck95{animation:none}
+}
+
+#studio #paneProgress20.mysteryProgress96{box-sizing:border-box;min-height:62px}
+#studio #paneProgress20.graphHandoff96{padding:0;border:0;background:transparent}
+#studio #paneProgress20 .boundaryHandoff94{width:100%}
+#studio #paneProgress20 .boundaryCopy94{flex:1}
+
+#studio #challenge .mysteryDomain89.restrictionFocus97{
+ position:relative;padding-right:47px;border:2px solid #c48926;
+ background:linear-gradient(115deg,#fff7de,#ffedb7);color:#704211;
+ box-shadow:0 0 0 3px #edc97148,0 2px 10px #dcaa4940;
+}
+#studio #challenge .restrictionSparkles97{
+ position:absolute;right:7px;top:50%;width:32px;height:34px;transform:translateY(-50%);
+ pointer-events:none;user-select:none;
+}
+#studio #challenge .restrictionStar97{
+ position:absolute;display:block;line-height:1;color:#ae6c08;
+ text-shadow:0 0 5px #fff8d2,0 0 8px #e9ab35;
+ animation:restrictionSpark97 2.7s ease-in-out infinite;
+}
+#studio #challenge .restrictionStar97.large{font-size:23px;right:7px;top:5px}
+#studio #challenge .restrictionStar97.small{font-size:13px;right:0;top:0;animation-delay:.55s}
+@keyframes restrictionSpark97{
+ 0%,100%{opacity:.6;transform:scale(.85)}
+ 35%{opacity:1;transform:scale(1.2)}
+ 62%{opacity:.8;transform:scale(.93)}
+}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge .restrictionStar97{animation:none;opacity:1;transform:none}
 }
 </style>
