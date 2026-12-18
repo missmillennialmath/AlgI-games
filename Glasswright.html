@@ -93,8 +93,8 @@ function legacySegment86(p,c){if(c.lo!==undefined&&c.hi!==undefined)return c;if(
 function addConstraint(c={family:state.families[0],op:'>=',a:1,b:2,h:0,k:0}){let d=document.createElement('div');d.className='constraint';d.innerHTML=`<div class="familyHost84"><label class="familySelect84" hidden>Function family<select class="fam">${[...state.families,'Vertical','Horizontal'].map(f=>`<option>${f}</option>`).join('')}</select></label><div class="familyPicker84" role="group" aria-label="Select a function family"></div></div><select class="op" aria-label="Inequality direction" style="display:none">${['>=','<=','>','<'].map(o=>`<option value="${o.replace('<','&lt;')}">${o.replace('>=','≥').replace('<=','≤').replace('<','&lt;')}</option>`).join('')}</select><div class="coeff"></div><button class="del" type="button" aria-label="Remove this boundary">Remove this boundary</button>`;d.querySelector('.fam').value=c.family;d.querySelector('.op').value=c.op;function fields(v){let f=d.querySelector('.fam').value;if(f==='Quadratic'){quadraticFields(d,v);return}let names=f==='Linear'?['a','k']:f==='Exponential'?['a','b','h','k']:['Vertical','Horizontal'].includes(f)?['k']:['a','h','k'];d.querySelector('.coeff').innerHTML=names.map(n=>`<label>${f==='Linear'?(n==='a'?'m — slope':'b — y-intercept'):f==='Vertical'?'h — x-coordinate':f==='Horizontal'?'k — y-coordinate':n} <input class="${n}" value="${v[n]??(n==='b'?2:n==='a'?1:0)}" placeholder="number or fraction"></label>`).join('')+'<div class="small">'+({Linear:'y = mx + b',Exponential:'y = a·b^(x−h) + k','Absolute Value':'y = a|x−h| + k',Cubic:'y = a(x−h)³ + k',Quadratic:'y = a(x−h)² + k',Vertical:'x = h',Horizontal:'y = k'}[f])+'</div>';}fields(c);d.querySelector('.fam').onchange=()=>fields({});d.querySelector('.del').onclick=()=>{if(state.mode==='Free Draw')draft=null;d.remove()};if(state.mode==='Free Draw')draft=null;$('bounds').append(d);installFamily84(d);if(state.mode==='Free Draw'){installShading84(d);installLimits86(d,c);assignBoundaryColor85(d,c.uiColor85);syncBoundaryColors85()}else if(state.mode==='Trace & Create')d.classList.add('traceBoundary85')}
 function num(s){s=s.trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/.test(s))throw Error('Enter a number or fraction.');let p=s.split('/').map(Number),v=p[0]/(p[1]??1);if(!Number.isFinite(v))throw Error('Invalid number.');return v}function read(){if(state?.mode==='Free Draw')return readFreePane86();let cs=[...$('bounds').children].map(d=>{let c={family:d.querySelector('.fam').value,op:d.querySelector('.op').value,a:1,b:2,h:0,k:0};for(let n of ['a','b','h','k'])if(d.querySelector('.'+n))c[n]=num(d.querySelector('.'+n).value);if(c.family==='Quadratic')Object.assign(c,readQuadratic(d));if(c.family==='Exponential'&&(c.b<=0||c.b===1))throw Error('Exponential base must be positive and not 1.');if(state.mode==='Free Draw')c.uiColor85=Number(d.dataset.color85);return c});if(!cs.length)throw Error('Add a boundary.');let p={name:$('paneName').value||nextPaneName84(),cs,color:$('color').value,material:$('material').value};for(let n of ['xmin','xmax','ymin','ymax'])p[n]=num($(n).value);if(p.xmin>=p.xmax||p.ymin>=p.ymax)throw Error('Minimum must be less than maximum.');return p}
 function val(c,x){let z=x-c.h;switch(c.family){case'Linear':return c.a*x+c.k;case'Exponential':return c.a*Math.pow(c.b,z)+c.k;case'Absolute Value':return c.a*Math.abs(z)+c.k;case'Cubic':return c.a*z*z*z+c.k;case'Quadratic':return c.a*z*z+c.k;default:return c.k}}function inside(p,x,y){if(p.outline86)return pointInPolygon86(p,x,y);if(x<p.xmin||x>p.xmax||y<p.ymin||y>p.ymax)return false;return p.cs.every(c=>{let v=c.family==='Vertical'?x-c.k:y-val(c,x);return c.op==='>='?v>=0:c.op==='<='?v<=0:c.op==='>'?v>0:v<0})}
-function resetEditor(){selected=-1;draft=null;$('bounds').innerHTML='';$('paneName').value='';for(let n of ['xmin','ymin'])$(n).value=-10;for(let n of ['xmax','ymax'])$(n).value=10;addConstraint();$('status').textContent='';render()}function edit(i){selected=i;draft=null;let p=state.panes[i];$('bounds').innerHTML='';p.cs.forEach(c=>addConstraint(state.mode==='Free Draw'?legacySegment86(p,c):c));for(let n of ['xmin','xmax','ymin','ymax'])$(n).value=p[n];$('paneName').value=p.name;$('color').value=p.color;$('material').value=p.material;refresh(false)}function preview(){try{draft=read();$('status').textContent=state.mode==='Free Draw'?'Preview: closed pane. Check the corners.':'Preview: shaded intersection.';render()}catch(e){if(state?.mode==='Free Draw'){draft=null;render()}$('status').textContent=e.message}}function area(p){if(p.outline86)return polygon86(p).area;let count=0;for(let i=0;i<100;i++)for(let j=0;j<100;j++)if(inside(p,p.xmin+(i+.5)*(p.xmax-p.xmin)/100,p.ymin+(j+.5)*(p.ymax-p.ymin)/100))count++;return count}function matches(p,q){let a=0,b=0;for(let i=0;i<140;i++)for(let j=0;j<140;j++){let x=-10+(i+.5)/7,y=-10+(j+.5)/7,u=inside(p,x,y),v=inside(q,x,y);if(u||v)b++;if(u&&v)a++}return b>0&&a/b>.985&&p.xmin>=-10&&p.xmax<=10&&p.ymin>=-10&&p.ymax<=10}
-function commit(){try{let p=read();if(!area(p))throw Error('No visible enclosed area. Check the inequalities and restrictions.');if(state.mode!=='Free Draw'&&selected<0){let q=targets()[state.step];if(!q)throw Error('Picture complete. Edit colors or return home.');if(!matches(p,q))throw Error('Not quite: check the boundary equations, inequality directions and restrictions.');snapshot();state.panes.push(p);queueSolder50(p);state.step++;}else{if(state.mode!=='Free Draw'&&selected>=0&&!matches(p,targets()[selected]))throw Error('Keep the original target shape.');snapshot();if(selected>=0){state.panes[selected]=p;if(state.mode==='Free Draw')queueSolder50(p)}else {state.panes.push(p);queueSolder50(p)}}draft=null;selected=-1;resetEditor();$('status').textContent='Glass pane created.';refresh()}catch(e){$('status').textContent=e.message}}
+function resetEditor(){if(typeof clearStudioHint107==='function')clearStudioHint107();selected=-1;draft=null;$('bounds').innerHTML='';$('paneName').value='';for(let n of ['xmin','ymin'])$(n).value=-10;for(let n of ['xmax','ymax'])$(n).value=10;addConstraint();$('status').textContent='';render()}function edit(i){selected=i;draft=null;let p=state.panes[i];$('bounds').innerHTML='';p.cs.forEach(c=>addConstraint(state.mode==='Free Draw'?legacySegment86(p,c):c));for(let n of ['xmin','xmax','ymin','ymax'])$(n).value=p[n];$('paneName').value=p.name;$('color').value=p.color;$('material').value=p.material;refresh(false)}function preview(){try{draft=read();$('status').textContent=state.mode==='Free Draw'?'Preview: closed pane. Check the corners.':'Preview: shaded intersection.';render();clearStudioHint107()}catch(e){if(state?.mode==='Free Draw'){draft=null;render()}showStudioHint107(e.message)}}function area(p){if(p.outline86)return polygon86(p).area;let count=0;for(let i=0;i<100;i++)for(let j=0;j<100;j++)if(inside(p,p.xmin+(i+.5)*(p.xmax-p.xmin)/100,p.ymin+(j+.5)*(p.ymax-p.ymin)/100))count++;return count}function matches(p,q){let a=0,b=0;for(let i=0;i<140;i++)for(let j=0;j<140;j++){let x=-10+(i+.5)/7,y=-10+(j+.5)/7,u=inside(p,x,y),v=inside(q,x,y);if(u||v)b++;if(u&&v)a++}return b>0&&a/b>.985&&p.xmin>=-10&&p.xmax<=10&&p.ymin>=-10&&p.ymax<=10}
+function commit(){try{let p=read();if(!area(p))throw Error('No visible enclosed area. Check the inequalities and restrictions.');if(state.mode!=='Free Draw'&&selected<0){let q=targets()[state.step];if(!q)throw Error('Picture complete. Edit colors or return home.');if(!matches(p,q))throw Error('Not quite: check the boundary equations, inequality directions and restrictions.');snapshot();state.panes.push(p);queueSolder50(p);state.step++;}else{if(state.mode!=='Free Draw'&&selected>=0&&!matches(p,targets()[selected]))throw Error('Keep the original target shape.');snapshot();if(selected>=0){state.panes[selected]=p;if(state.mode==='Free Draw')queueSolder50(p)}else {state.panes.push(p);queueSolder50(p)}}draft=null;selected=-1;resetEditor();$('status').textContent='Glass pane created.';refresh();clearStudioHint107()}catch(e){showStudioHint107(e.message)}}
 function paint(){if(selected<0)return;snapshot();state.panes[selected].color=$('color').value;state.panes[selected].material=$('material').value;refresh()}function duplicate(){if(selected<0||state.mode!=='Free Draw')return;snapshot();let p=structuredClone(state.panes[selected]);p.name+=' copy';state.panes.push(p);edit(state.panes.length-1);refresh()}function removePane(){if(selected<0||state.mode!=='Free Draw')return;snapshot();state.panes.splice(selected,1);resetEditor();refresh()}
 const designs=[['The Harlequin',['Linear']],['Alpine Kingdom',['Linear','Absolute Value']],['Royal Crest',['Quadratic','Linear']],['The Eternal Flame',['Cubic','Exponential']],['The Tempest',['Exponential','Quadratic']],['The Raven',['Linear','Cubic']],['The Dragon',['Linear','Quadratic','Cubic']],['The Grand Lancet',F],['Moon & Stars',['Quadratic','Absolute Value']],['The Citadel',['Linear','Quadratic','Absolute Value']]];
 const cute=[["Sleepy Cat",["Linear"]],["Rocket Ship",["Linear"]],["Forest Mushroom",["Quadratic"]],["Little Fox",["Linear"]],["Heart",["Quadratic"]]];
@@ -135,7 +135,7 @@ function panel(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildre
 function plotClick(x,y,tol){let p=targets()[state.step];if(!p)return;let e=edges(p)[plot.i];if(!e){if(inside(p,x,y)){snapshot();state.panes.push(p);queueSolder50(p);state.step++;clearPlot();refresh();if(state.step===targets().length)showGallery()}else{plot.msg='This point is outside the common solution region.';panel()}return}let q=expected(e).find(q=>Math.hypot(q[0]-x,q[1]-y)<=tol);if(!q)plot.msg='Check the restricted endpoint or midpoint. Substitute x into the boundary equation.';else if(plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]))plot.msg='Choose another required point.';else{plot.pts.push(q);plot.msg='Correct point!'}panel();render()}
 refresh=function(save=true){oldRefresh(save);if(state.mode==='Mystery Mosaic'){panel();let aside=$('challenge').parentElement;for(let el of aside.children)el.style.display=el===$('challenge')?'':'none';}else for(let el of $('challenge').parentElement.children)el.style.display=''};
 resetEditor=function(){clearPlot();oldReset()};
-render=function(g=ctx,clean=false){oldRender(g,clean);if(!state||state.mode!=='Mystery Mosaic'||clean)return;let X=x=>400+(x-view.x)*400/view.r,Y=y=>400-(y-view.y)*400/view.r;g.save();for(let e of plot.done){g.beginPath();for(let i=0;i<=100;i++){let t=e.l+(e.r-e.l)*i/100,x=e.c.family==='Vertical'?e.c.k:t,y=e.c.family==='Vertical'?t:val(e.c,t);if(i)g.lineTo(X(x),Y(y));else g.moveTo(X(x),Y(y))}g.setLineDash(e.c.op.length===1?[7,5]:[]);g.strokeStyle='#41464d';g.lineWidth=6;g.stroke();g.strokeStyle='#d3d7dd';g.lineWidth=3;g.stroke();g.setLineDash([])}for(let q of (plot.phase==='points'?plot.pts:[])){g.beginPath();g.arc(X(q[0]),Y(q[1]),5,0,Math.PI*2);g.fillStyle='#a51e38';g.fill()}g.restore()};
+render=function(g=ctx,clean=false){oldRender(g,clean);if(!state||state.mode!=='Mystery Mosaic'||clean)return;let X=x=>400+(x-view.x)*400/view.r,Y=y=>400-(y-view.y)*400/view.r;g.save();for(let e of plot.done){g.beginPath();for(let i=0;i<=100;i++){let t=e.l+(e.r-e.l)*i/100,x=e.c.family==='Vertical'?e.c.k:t,y=e.c.family==='Vertical'?t:val(e.c,t);if(i)g.lineTo(X(x),Y(y));else g.moveTo(X(x),Y(y))}g.setLineDash(e.c.op.length===1?[7,5]:[]);g.strokeStyle='#41464d';g.lineWidth=6;g.stroke();g.strokeStyle='#d3d7dd';g.lineWidth=3;g.stroke();g.setLineDash([])}for(let q of (plot.phase==='points'?plot.pts:[])){g.beginPath();g.arc(X(q[0]),Y(q[1]),6,0,Math.PI*2);g.fillStyle='#12659b';g.shadowColor='#72b9ed';g.shadowBlur=5;g.fill();g.shadowBlur=0;g.strokeStyle='#f3faff';g.lineWidth=1.5;g.stroke()}g.restore()};
 const oldPointer=cv.onpointerdown;cv.onpointerdown=e=>{if(state.mode!=='Mystery Mosaic'||$('pan').checked||state.step>=targets().length)return oldPointer(e);let r=cv.getBoundingClientRect();plotClick(view.x+((e.clientX-r.left)/r.width-.5)*2*view.r,view.y-((e.clientY-r.top)/r.height-.5)*2*view.r,view.r*0.035)};
 
 const lessons={
@@ -259,11 +259,11 @@ function checkWorkshop(use=false){
    b?.dispatchEvent(new Event('input',{bubbles:true}));closeWorkshop()
   }return;
  }
- let result;try{result=gradePS81(p,v)}catch{$('psMessage').textContent='Check your point and slope on step 1.';return}
+ let result;try{result=gradePS81(p,v)}catch{$('psMessage').textContent='Check your point and slope on step 1.';showStudioHint107($('psMessage').textContent,'workshop');return}
  const ok=Object.values(result).every(Boolean);
  for(const [k,correct] of Object.entries(result)){let el=$(k);el.dataset.correct=String(correct);$('mark81_'+k).textContent=correct?'✓':'✕';$('mark81_'+k).setAttribute('aria-label',correct?'Correct':'Check this value')}
- if(ok){w.checked[p]=true;$('psMessage').textContent=p===3?'✓ Correct! Your equation is in slope-intercept form.':'✓ Correct! Continue to the next step.';$('psCheck81').hidden=true;$('psNext81').hidden=p===3;$('psUse').hidden=p!==3||!psTarget;$('psDone81').hidden=p!==3;}
- else {$('psMessage').textContent='Keep the green checks. Revisit the red boxes and try again.'}
+ if(ok){clearStudioHint107();w.checked[p]=true;$('psMessage').textContent=p===3?'✓ Correct! Your equation is in slope-intercept form.':'✓ Correct! Continue to the next step.';$('psCheck81').hidden=true;$('psNext81').hidden=p===3;$('psUse').hidden=p!==3||!psTarget;$('psDone81').hidden=p!==3;}
+ else {$('psMessage').textContent='Keep the green checks. Revisit the red boxes and try again.';showStudioHint107($('psMessage').textContent,'workshop')}
  saveWorkshop()
 }
 document.addEventListener('DOMContentLoaded',()=>{
@@ -394,7 +394,7 @@ function drawHintGraph87(cv,family,C){
  }
 }
 
-function setupSequence(){let q=tracing(),old=$('boundarySequence');old?.remove();let controls=[...document.querySelectorAll('button[onclick="addConstraint()"],button[onclick="resetEditor()"],button[onclick="preview()"],button[onclick="commit()"]')];controls.forEach(b=>b.style.display=q?'none':'');$('bounds').style.border='';if(!q)return;let w=traceData(),es=traceEdges(q);$('traceGuide')?.remove();let box=document.createElement('section');box.id='boundarySequence';box.style.cssText='border:2px solid #48caff;padding:10px;border-radius:8px;margin:8px 0;background:#17364a';cv.before(box);let text=document.createElement('p');text.textContent=w.i<es.length?`Boundary ${w.i+1} of ${es.length} — match the blue edge on the graph.`:'All boundaries checked! Choose the domain and range, then create the pane.';box.append(text);let progress=document.createElement('p');progress.className='boundaryNav78';progress.setAttribute('aria-label','Choose a boundary');es.forEach((_,i)=>{let b=document.createElement('button');b.type='button';b.textContent=(w.answers[i]?'✓ ':'')+(i+1);b.setAttribute('aria-label','Boundary '+(i+1)+(w.answers[i]?', checked':'')+(i===w.i?', current':''));b.setAttribute('aria-pressed',String(i===w.i));b.classList.toggle('checked78',!!w.answers[i]);b.onclick=()=>selectBoundary78(i);progress.append(b)});box.append(progress);$('bounds').replaceChildren();if(w.i<es.length){let e=es[w.i];addConstraint(w.draft?.family===e.family?w.draft:{family:e.family,op:'>=',a:1,b:2,h:0,k:0});$('bounds').style.border='2px solid #48caff';$('bounds').firstElementChild.querySelector('.del').style.display='none';let hint=document.createElement('div');hint.className='hintPrompt87';if(state.step<2&&!state.traceGuideSkipped)visualHint87(hint,e.family);else hint.textContent='Find the equation and choose the shading direction.';box.append(hint);let check=document.createElement('button');check.textContent='Check boundary →';check.onclick=()=>{try{let a=currentAnswer();let [lo,hi]=edgeLimits(e,q);a.lo=num($('edgeLo').value);a.hi=num($('edgeHi').value);if(Math.abs(a.lo-lo)>1e-6||Math.abs(a.hi-hi)>1e-6)throw Error('Check the two endpoints of the blue boundary.');if(!equalEdge(a,e,q))throw Error('Check the blue edge, coefficients and inequality direction.');w.answers[w.i]=a;if(w.raw78)delete w.raw78[w.i];const next=nextBoundary78(w,es.length);if(next<0){persist();finishTrace(q,w);return}loadBoundary78(w,next);setupSequence();restoreBoundary78(w);render();updateTraceProgress78();persist()}catch(err){$('status').textContent=err.message}};$('bounds').after(check);check.id='seqCheck';$('bounds').oninput=()=>{try{w.draft=currentAnswer();persist()}catch{}};let h=document.createElement('button');h.textContent='Boundary hint';h.onclick=()=>visualHint87(hint,e.family);box.append(h)}else{w.answers.forEach(addConstraint);$('bounds').style.display='none';let b=document.createElement('button');b.textContent='Create glass pane';b.onclick=()=>{seqCommit();if(tracing())setupSequence()};box.append(b);let p=document.createElement('p');p.textContent=state.step<2&&!state.traceGuideSkipped?'Read the left, right, bottom, and top endpoints from the graph.':'Enter the pane restrictions using the graph.';box.append(p)}if(state.step<2){let p=document.createElement('p');p.textContent=state.traceGuideSkipped?'Guided hints skipped.':`I will guide you through your first two panes. Guided pane ${state.step+1} of 2.`;box.prepend(p);let b=document.createElement('button');b.textContent=state.traceGuideSkipped?'Resume guided hints':'Skip guided hints';b.onclick=()=>{state.traceGuideSkipped=!state.traceGuideSkipped;setupSequence();persist()};box.append(b)}}
+function setupSequence(){let q=tracing(),old=$('boundarySequence');old?.remove();let controls=[...document.querySelectorAll('button[onclick="addConstraint()"],button[onclick="resetEditor()"],button[onclick="preview()"],button[onclick="commit()"]')];controls.forEach(b=>b.style.display=q?'none':'');$('bounds').style.border='';if(!q)return;let w=traceData(),es=traceEdges(q);$('traceGuide')?.remove();let box=document.createElement('section');box.id='boundarySequence';box.style.cssText='border:2px solid #48caff;padding:10px;border-radius:8px;margin:8px 0;background:#17364a';cv.before(box);let text=document.createElement('p');text.textContent=w.i<es.length?`Boundary ${w.i+1} of ${es.length} — match the blue edge on the graph.`:'All boundaries checked! Choose the domain and range, then create the pane.';box.append(text);let progress=document.createElement('p');progress.className='boundaryNav78';progress.setAttribute('aria-label','Choose a boundary');es.forEach((_,i)=>{let b=document.createElement('button');b.type='button';b.textContent=(w.answers[i]?'✓ ':'')+(i+1);b.setAttribute('aria-label','Boundary '+(i+1)+(w.answers[i]?', checked':'')+(i===w.i?', current':''));b.setAttribute('aria-pressed',String(i===w.i));b.classList.toggle('checked78',!!w.answers[i]);b.onclick=()=>selectBoundary78(i);progress.append(b)});box.append(progress);$('bounds').replaceChildren();if(w.i<es.length){let e=es[w.i];addConstraint(w.draft?.family===e.family?w.draft:{family:e.family,op:'>=',a:1,b:2,h:0,k:0});$('bounds').style.border='2px solid #48caff';$('bounds').firstElementChild.querySelector('.del').style.display='none';let hint=document.createElement('div');hint.className='hintPrompt87';if(state.step<2&&!state.traceGuideSkipped)visualHint87(hint,e.family);else hint.textContent='Find the equation and choose the shading direction.';box.append(hint);let check=document.createElement('button');check.textContent='Check boundary →';check.onclick=()=>{try{let a=currentAnswer();let [lo,hi]=edgeLimits(e,q);a.lo=num($('edgeLo').value);a.hi=num($('edgeHi').value);if(Math.abs(a.lo-lo)>1e-6||Math.abs(a.hi-hi)>1e-6)throw Error('Check the two endpoints of the blue boundary.');if(!equalEdge(a,e,q))throw Error('Check the blue edge, coefficients and inequality direction.');w.answers[w.i]=a;if(w.raw78)delete w.raw78[w.i];const next=nextBoundary78(w,es.length);if(next<0){persist();finishTrace(q,w);return}loadBoundary78(w,next);setupSequence();restoreBoundary78(w);render();updateTraceProgress78();persist();clearStudioHint107()}catch(err){showStudioHint107(err.message)}};$('bounds').after(check);check.id='seqCheck';$('bounds').oninput=()=>{try{w.draft=currentAnswer();persist()}catch{}};let h=document.createElement('button');h.textContent='Boundary hint';h.onclick=()=>visualHint87(hint,e.family);box.append(h)}else{w.answers.forEach(addConstraint);$('bounds').style.display='none';let b=document.createElement('button');b.textContent='Create glass pane';b.onclick=()=>{seqCommit();if(tracing())setupSequence()};box.append(b);let p=document.createElement('p');p.textContent=state.step<2&&!state.traceGuideSkipped?'Read the left, right, bottom, and top endpoints from the graph.':'Enter the pane restrictions using the graph.';box.append(p)}if(state.step<2){let p=document.createElement('p');p.textContent=state.traceGuideSkipped?'Guided hints skipped.':`I will guide you through your first two panes. Guided pane ${state.step+1} of 2.`;box.prepend(p);let b=document.createElement('button');b.textContent=state.traceGuideSkipped?'Resume guided hints':'Skip guided hints';b.onclick=()=>{state.traceGuideSkipped=!state.traceGuideSkipped;setupSequence();persist()};box.append(b)}}
 const rawSetup=setupSequence;setupSequence=function(){ $('seqCheck')?.remove();$('bounds').style.display='';rawSetup()};
 refresh=function(save=true){seqRefresh(save);setupSequence();render();if(save)persist()};
 render=function(g=ctx,clean=false){seqRender(g,clean);if(clean)return;let q=tracing();if(!q)return;let w=traceData(),es=traceEdges(q),s=400/view.r,X=x=>400+(x-view.x)*s,Y=y=>400-(y-view.y)*s;g.save();if(fullFunction27!==false && es[w.i]){let c=es[w.i];g.save();g.beginPath();g.rect(0,0,800,800);g.clip();g.beginPath();if(c.family==='Vertical'){g.moveTo(X(c.k),0);g.lineTo(X(c.k),800)}else{let started=false;for(let j=0;j<=800;j++){let x=view.x+(j-400)/s,y=Y(val(c,x));if(!Number.isFinite(y)){started=false;continue}y=Math.max(-10000,Math.min(10800,y));if(started)g.lineTo(j,y);else{g.moveTo(j,y);started=true}}}g.strokeStyle='#287bb0';g.lineWidth=2.5;g.setLineDash([3,6]);g.stroke();g.restore()}for(let i=0;i<es.length;i++){if(i!==w.i&&!w.answers[i])continue;let c=es[i];g.beginPath();if(c.family==='Vertical'){g.moveTo(X(c.k),Y(val(q.cs[0],c.k)));g.lineTo(X(c.k),Y(val(q.cs[1],c.k)))}else{for(let j=0;j<=200;j++){let x=q.xmin+(q.xmax-q.xmin)*j/200,y=val(c,x);if(j===0)g.moveTo(X(x),Y(y));else g.lineTo(X(x),Y(y))}}if(i===w.i){g.strokeStyle='#00a9ef';g.shadowColor=g.strokeStyle;g.shadowBlur=14;g.lineWidth=7;g.stroke();g.shadowBlur=0;g.strokeStyle='#d0f8ff';g.lineWidth=2;g.stroke()}else{g.shadowBlur=0;let width=+$('solder').value;g.strokeStyle='#41464d';g.lineWidth=width+2;g.stroke();g.strokeStyle='#c5cbd0';g.lineWidth=width;g.stroke();g.strokeStyle='#f5f7fa';g.lineWidth=.65;g.stroke()}}g.restore()};
@@ -460,7 +460,7 @@ const panel16=panel;panel=function(){panel16();let el=$('workProgress16');if(el&
 </style><div id="paneDone20" hidden role="dialog" aria-modal="true"><div class="tutorialCard"><h2>✦ Pane complete! ✦</h2><p id="paneDoneText20"></p><button id="nextPane20">Start Next Pane&nbsp; ➜</button></div></div><script>
 const paneProgress20=document.createElement('div');paneProgress20.id='paneProgress20';paneProgress20.hidden=true;document.querySelector('#studio article').prepend(paneProgress20);
 function progress20(){if(!state||state.mode==='Free Draw'){paneProgress20.hidden=true;return}paneProgress20.hidden=false;let ps=targets(),p=ps[state.step],n=state.mode==='Mystery Mosaic'?(plot.i||0):(state.boundaryWork?.answers?.filter(Boolean).length||0),total=p?(state.mode==='Mystery Mosaic'?edges(p).length:traceEdges(p).length):0;paneProgress20.textContent=p?`Pane ${state.step+1} of ${ps.length}  ·  Boundary ${Math.min((state.mode==='Mystery Mosaic'?n:(state.boundaryWork?.i||0))+1,total)} of ${total}`:'Artwork complete!';let sub=document.createElement('small');sub.textContent=p?(n===total?'All boundaries complete — ready to finish the pane.':`${n} of ${total} boundaries soldered on this pane`):`${ps.length} panes completed`;paneProgress20.append(sub)}
-const setup20=setupSequence;setupSequence=function(){document.querySelectorAll('.edgeLimits20').forEach(e=>e.remove());setup20();let q=tracing();let heading=$('xmin').closest('.row').previousElementSibling; if(heading)heading.style.display=state.mode==='Trace & Create'?'none':'';for(let id of ['xmin','ymin'])$(id).closest('.row').style.display=state.mode==='Trace & Create'?'none':'';let bounds=$('bounds');bounds.classList.toggle('boundary20',!!q);if(q){let lo=$('edgeLo');if(lo){let block=lo.closest('.row').parentElement;block.classList.add('edgeLimits20');block.style.border='0';block.style.padding='10px 0';bounds.firstElementChild.append(block)}let check=$('seqCheck');if(check){check.textContent='Check & solder this boundary';let old=check.onclick;check.onclick=()=>{$('status').textContent='';old();progress20()}}}progress20()};
+const setup20=setupSequence;setupSequence=function(){document.querySelectorAll('.edgeLimits20').forEach(e=>e.remove());setup20();let q=tracing();let heading=$('xmin').closest('.row').previousElementSibling; if(heading)heading.style.display=state.mode==='Trace & Create'?'none':'';for(let id of ['xmin','ymin'])$(id).closest('.row').style.display=state.mode==='Trace & Create'?'none':'';let bounds=$('bounds');bounds.classList.toggle('boundary20',!!q);if(q){let lo=$('edgeLo');if(lo){let block=lo.closest('.row').parentElement;block.classList.add('edgeLimits20');block.style.border='0';block.style.padding='10px 0';bounds.firstElementChild.append(block)}let check=$('seqCheck');if(check){check.textContent='Check & solder this boundary';let old=check.onclick;check.onclick=()=>{$('status').textContent='';clearStudioHint107();old();progress20()}}}progress20()};
 const finish20=finishTrace;finishTrace=function(q,w){let completed=state.step+1,total=targets().length;finish20(q,w);if(completed<total){$('paneDoneText20').textContent=`Pane ${completed} of ${total} is finished. Your next pane has ${traceEdges(targets()[state.step]).length} boundaries.`;afterSolder50(()=>{$('paneDone20').hidden=false;$('nextPane20').focus()})}progress20()};$('nextPane20').onclick=()=>{$('paneDone20').hidden=true;progress20();$('status').textContent='New pane — start with boundary 1.'};
 const refresh20=refresh;refresh=function(save=true){refresh20(save);progress20()};const panel20=panel;panel=function(){panel20();progress20()};
 </script><script>
@@ -545,7 +545,7 @@ function workshop26(){
   d.addEventListener('cancel',e=>{e.preventDefault();close()});
   for(const id of ids)$(id).addEventListener('input',()=>{$('result26').textContent='';save()});
   $('clear26').onclick=()=>{if(confirm('Clear this exponential workshop?')){for(const id of ids)$(id).value='';$('result26').textContent='';save()}};
-  $('calc26').onclick=()=>{try{let [x,y,z,k]=ids.map(id=>num($(id).value)),b=(z-k)/(y-k),A=(y-k)/Math.pow(b,x);if(!(b>0)||b===1||!Number.isFinite(A)||A===0)throw Error('Check your points and asymptote.');$('result26').textContent=`Subtract k: ${exact26(y-k)}, ${exact26(z-k)}. Divide to find b = ${exact26(b)}. Then A = (y − k)/b^x = ${exact26(A)}. Enter a = ${exact26(A)}, b = ${exact26(b)}, h = 0, k = ${exact26(k)}.`}catch(e){$('result26').textContent=e.message}save()};
+  $('calc26').onclick=()=>{try{let [x,y,z,k]=ids.map(id=>num($(id).value)),b=(z-k)/(y-k),A=(y-k)/Math.pow(b,x);if(!(b>0)||b===1||!Number.isFinite(A)||A===0)throw Error('Check your points and asymptote.');$('result26').textContent=`Subtract k: ${exact26(y-k)}, ${exact26(z-k)}. Divide to find b = ${exact26(b)}. Then A = (y − k)/b^x = ${exact26(A)}. Enter a = ${exact26(A)}, b = ${exact26(b)}, h = 0, k = ${exact26(k)}.`;clearStudioHint107()}catch(e){$('result26').textContent=e.message;showStudioHint107(e.message,'workshop')}save()};
  }
  if(d.open)return;
  for(const id of ids)$(id).value=state?.exponentialWorkshop?.fields?.[id]??'';
@@ -757,7 +757,7 @@ configure();let old=fam.onchange;fam.onchange=()=>{old?.();configure();drawShade
 let shade=document.createElement('section');shade.style.cssText='margin:12px 0;padding:10px;border:1px solid #bba9a0;border-radius:8px';d.querySelector('.coeff').after(shade);op.style.display='none';let blank=document.createElement('option');blank.value='';blank.textContent='Choose shading';op.prepend(blank);op.value=w.draft?.op||'';
 function drawShade(){shade.replaceChildren();let h=document.createElement('strong');h.textContent='Which side should be shaded?';shade.append(h);let row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:8px';shade.append(row);let vertical=fam.value==='Vertical';for(let sign of ['<=','>=']){let b=document.createElement('button');b.type='button';b.style.cssText='flex:1;padding:8px 3px;white-space:normal;'+(op.value===sign?'outline:3px solid #bc8caa;':'');let low=sign==='<=',path=vertical?(low?'M0 0 H50 V60 H0Z':'M50 0 H100 V60 H50Z'):(low?'M0 48 L100 12 V60 H0Z':'M0 0 H100 V12 L0 48Z');b.dataset.shadeSign=sign;b.innerHTML=`<svg viewBox="0 0 100 60" width="100%"><rect width="100" height="60" fill="#fff5df"/><path d="${path}" fill="#aa82b6"/><path d="${vertical?'M50 0 V60':'M0 48 L100 12'}" stroke="#258db9" stroke-width="3"/></svg><span class="shadeEquation79">${vertical?'x':'y'} ${low?'≤':'≥'} ${vertical?'h':'equation'}</span><span class="shadeDirection79">Shade ${vertical?(low?'left':'right'):(low?'below':'above')}</span>`;b.onclick=()=>{op.value=sign;drawShade();op.dispatchEvent(new Event('input',{bubbles:true}))};row.append(b)}}drawShade();
 function mark(i,ok){if(!i||i.readOnly)return;i.style.outline='2px solid '+(ok?'#26834b':'#bd3847');let t=i.nextElementSibling;if(!t||!t.classList.contains('mark57')){t=document.createElement('span');t.className='mark57';i.after(t)}t.textContent=ok?' ✓ Correct':' ✕ Check this';t.style.color=ok?'#176b38':'#a82436';i.oninput=()=>{i.style.outline='';t.remove()}}
-let check=$('seqCheck'),original=check.onclick;check.onclick=()=>{configure();let all=true;function test(i,n){let ok=false;try{ok=Math.abs(num(i.value)-n)<1e-6}catch{}mark(i,ok);all=all&&ok}if(fam.value!==e.family){$('status').textContent='Check the function family.';return}let entries=[...expected];if(fam.value==='Quadratic'&&d.querySelector('.qform').value==='factored'){let a=entries[1],b=entries[2];try{if(Math.abs(num(a[0].value)-b[1])<1e-6||Math.abs(num(b[0].value)-a[1])<1e-6){let t=a[1];a[1]=b[1];b[1]=t}}catch{}}entries.forEach(([i,n])=>test(i,n));let [lo,hi]=edgeLimits(e,q);if(!['Vertical','Horizontal'].includes(e.family)){test($('edgeLo'),lo);test($('edgeHi'),hi)}let good=op.value===e.op;shade.style.border='2px solid '+(good?'#26834b':'#bd3847');let msg=document.createElement('p');msg.textContent=good?'✓ Correct shading':'✕ Check shading direction';msg.style.color=good?'#176b38':'#a82436';shade.querySelector('.shadeFeedback57')?.remove();msg.className='shadeFeedback57';shade.append(msg);if(!all||!good){$('status').textContent='Keep the green answers and revise the red components.';return}original()};
+let check=$('seqCheck'),original=check.onclick;check.onclick=()=>{configure();let all=true;function test(i,n){let ok=false;try{ok=Math.abs(num(i.value)-n)<1e-6}catch{}mark(i,ok);all=all&&ok}if(fam.value!==e.family){showStudioHint107('Check the function family.');return}let entries=[...expected];if(fam.value==='Quadratic'&&d.querySelector('.qform').value==='factored'){let a=entries[1],b=entries[2];try{if(Math.abs(num(a[0].value)-b[1])<1e-6||Math.abs(num(b[0].value)-a[1])<1e-6){let t=a[1];a[1]=b[1];b[1]=t}}catch{}}entries.forEach(([i,n])=>test(i,n));let [lo,hi]=edgeLimits(e,q);if(!['Vertical','Horizontal'].includes(e.family)){test($('edgeLo'),lo);test($('edgeHi'),hi)}let good=op.value===e.op;shade.style.border='2px solid '+(good?'#26834b':'#bd3847');let msg=document.createElement('p');msg.textContent=good?'✓ Correct shading':'✕ Check shading direction';msg.style.color=good?'#176b38':'#a82436';shade.querySelector('.shadeFeedback57')?.remove();msg.className='shadeFeedback57';shade.append(msg);if(!all||!good){showStudioHint107('Keep the green answers and revise the red components.');return}original()};
 };
 </script>
 <script>
@@ -786,7 +786,7 @@ const next64=$('nextPane20'),next64Base=next64.onclick;
 next64.onclick=function(){next64Base.call(this);selected=-1;draft=null;setupSequence();render();persist();requestAnimationFrame(()=>render());};
 // Do not accidentally enter completed-pane editing when tracing the next edge.
 const pointer64=cv.onpointerdown;
-cv.onpointerdown=function(e){if(state?.mode==='Trace & Create'&&targets()[state.step]&&!$('pan').checked)return;return pointer64.call(this,e);};
+cv.onpointerdown=function(e){if(state?.mode==='Trace & Create'&&targets()[state.step]&&!$('pan').checked){showStudioHint107('Use the blue boundary as a guide. Enter its equation in the boundary controls, then check and solder it.','click');return}return pointer64.call(this,e);};
 </script><style id="nextPane65Style">
 #paneDone20 #nextPane20{display:block!important;width:100%!important;min-height:76px;padding:18px 24px!important;margin:24px auto 4px!important;font-size:clamp(22px,3vw,30px)!important;font-weight:800!important;line-height:1.25;letter-spacing:.025em;color:#fff!important;background:linear-gradient(145deg,#943b55,#601a34)!important;border:3px solid #e5c477!important;border-radius:14px!important;box-shadow:0 5px 0 #431126,0 0 20px #e5c47755!important;cursor:pointer;transition:transform .15s,filter .15s;}
 #paneDone20 #nextPane20:hover{filter:brightness(1.18);transform:translateY(-2px)}
@@ -803,7 +803,7 @@ let shade=[...d.children].find(el=>el.tagName==='SECTION'&&el.textContent.includ
 let row=document.createElement('div');row.className='vertical68';let x=document.createElement('strong');x.textContent='x';let sign=document.createElement('label');sign.textContent='Inequality';let constant=document.createElement('label');constant.textContent='Constant';
 let oldLabel=k.closest('label'),opLabel=op.closest('label');sign.append(op);constant.append(k);row.append(x,sign,constant);d.prepend(row);if(oldLabel)oldLabel.hidden=true;if(opLabel)opLabel.hidden=true;let fl=fam.closest('label');if(fl)fl.hidden=true;else fam.hidden=true;
 if(shade){shade.style.display='none';}op.style.display='block';op.style.width='100%';op.replaceChildren(new Option('—',''),new Option('≥','>='),new Option('≤','<='));op.value=traceData().draft?.op||'';op.setAttribute('aria-label','Vertical inequality sign');k.setAttribute('aria-label','Vertical boundary constant');k.placeholder='';
-let feedback=document.createElement('div');feedback.setAttribute('aria-live','polite');row.after(feedback);let check=$('seqCheck'),old=check.onclick;check.onclick=function(){let valid=false;try{valid=Math.abs(num(k.value)-e.k)<1e-6}catch{}let good=op.value===e.op;k.style.outline=valid?'2px solid #26834b':'2px solid #bd3847';op.style.outline=good?'2px solid #26834b':'2px solid #bd3847';feedback.textContent=(good?'✓ Inequality sign':'✕ Check inequality sign')+' · '+(valid?'✓ Constant':'✕ Check constant');if(!valid||!good){$('status').textContent='Keep the green answers and revise the red components.';return}old.call(this)};
+let feedback=document.createElement('div');feedback.setAttribute('aria-live','polite');row.after(feedback);let check=$('seqCheck'),old=check.onclick;check.onclick=function(){let valid=false;try{valid=Math.abs(num(k.value)-e.k)<1e-6}catch{}let good=op.value===e.op;k.style.outline=valid?'2px solid #26834b':'2px solid #bd3847';op.style.outline=good?'2px solid #26834b':'2px solid #bd3847';feedback.textContent=(good?'✓ Inequality sign':'✕ Check inequality sign')+' · '+(valid?'✓ Constant':'✕ Check constant');if(!valid||!good){showStudioHint107('Keep the green answers and revise the red components.');return}old.call(this)};
 op.addEventListener('change',()=>{op.style.outline='';feedback.textContent='';op.dispatchEvent(new Event('input',{bubbles:true}))});k.addEventListener('input',()=>{k.style.outline='';feedback.textContent=''});
 };
 </script><style>.vertical68{display:grid;grid-template-columns:auto minmax(85px,1fr) minmax(100px,1fr);align-items:end;gap:12px;padding:12px 4px}.vertical68 strong{font-size:2rem;padding-bottom:8px}.vertical68 label{display:flex;flex-direction:column;gap:6px;font-weight:700}.vertical68 input,.vertical68 select{box-sizing:border-box;width:100%!important;min-height:48px;font-size:1.4rem!important;text-align:center}.vertical68+div{font-weight:600;margin:6px 0}</style><style>
@@ -875,10 +875,10 @@ cv.onpointerdown=function(e){
  let i=hit(e,cv);
  if(state.mode==='Free Draw'){
   if(recolorTimer82){clearTimeout(recolorTimer82);recolorTimer82=null}
-  if(i>=0){const owner=state,pane=state.panes[i];recolorTimer82=setTimeout(()=>{recolorTimer82=null;if(state===owner&&$('studio').style.display==='block'&&!$('editConfirm82')?.open){const ix=state.panes.indexOf(pane);if(ix>=0)open(ix)}},420);return}
-  return old.call(this,e);
+  if(i>=0){clearStudioHint107();const owner=state,pane=state.panes[i];recolorTimer82=setTimeout(()=>{recolorTimer82=null;if(state===owner&&$('studio').style.display==='block'&&!$('editConfirm82')?.open){const ix=state.panes.indexOf(pane);if(ix>=0)open(ix)}},420);return}
+  showStudioHint107(state.panes.length?'Click inside a completed pane to recolor it, or use the boundary controls to add glass.':'Enter boundary equations and limits in the left panel to create a pane.','click');return old.call(this,e);
  }
- if(i>=0){open(i);return}if(!painting)return old.call(this,e);
+ if(i>=0){clearStudioHint107();open(i);return}if(!painting)return old.call(this,e);showStudioHint107('Click inside a completed glass pane to recolor it.','click');
 };
 cv.addEventListener('dblclick',e=>{
  if(state?.mode!=='Free Draw'||$('pan').checked)return;
@@ -1019,7 +1019,7 @@ function updateTraceProgress78(){
 }
 function selectBoundary78(i){
  const q=tracing();if(!q)return;const w=traceData();if(!Number.isInteger(i)||i<0||i>=traceEdges(q).length||i===w.i)return;
- captureBoundary78(w);loadBoundary78(w,i);setupSequence();restoreBoundary78(w);$('status').textContent='';render();updateTraceProgress78();persist();
+ captureBoundary78(w);loadBoundary78(w,i);setupSequence();restoreBoundary78(w);$('status').textContent='';clearStudioHint107();render();updateTraceProgress78();persist();
  $('boundarySequence')?.querySelector('.boundaryNav78 [aria-pressed=true]')?.focus();
 }
 </script>
@@ -1188,6 +1188,7 @@ function updatePaneChecklist82(){
  $('freePaneTitle82').textContent=existing?'Editing: '+state.panes[selected].name:nextPaneName84()+' · In progress';
  button.textContent=existing?'Update existing pane':'Finish & solder pane';
  const c=freeChecks82();
+ if(c.region&&typeof activeStudioHint107==='function'&&activeStudioHint107()?.source==='work')clearStudioHint107();
  for(let [id,ok,yes,no] of [['validEq82',c.equations,'Valid equations','Complete the equations'],['validLimits82',c.limits,'All boundary limits entered','Enter missing x-domains or vertical y-ranges'],['validArea82',c.region,'Closed pane with glass area',!c.equations||!c.limits?'Closure check: waiting for missing values':'Pane is not closed yet']]){
   let el=$(id);el.dataset.valid=String(ok);el.textContent=(ok?'✓  ':'○  ')+(ok?yes:no);
  }
@@ -1202,7 +1203,7 @@ for(let event of ['input','change'])document.addEventListener(event,e=>{if(state
 new MutationObserver(schedulePaneChecklist82).observe($('bounds'),{childList:true,subtree:true});
 const freeCommit82=commit;commit=function(){
  if(state?.mode!=='Free Draw')return freeCommit82();
- const c=freeChecks82();if(!c.region){solderFeedback87=true;$('status').textContent=c.reason||'Close the pane before soldering.';updatePaneChecklist82();showFreeFeedback87(c,true);return}solderFeedback87=false;
+ const c=freeChecks82();if(!c.region){solderFeedback87=true;showStudioHint107(c.reason||'Close the pane before soldering.');updatePaneChecklist82();showFreeFeedback87(c,true);return}solderFeedback87=false;
  let oldIndex=selected,oldCount=state.panes.length;freeCommit82();
  if(selected<0&&state.panes.length>=oldCount){$('status').textContent=oldIndex>=0?'Pane updated. Ready for a new pane.':'Pane soldered! Ready for a new pane.'}
  updatePaneChecklist82()
@@ -1485,7 +1486,8 @@ function normalizeMystery91(e){
  if(plot.phase==='shade91'&&!correctInterval91(e,plot.marks91))plot.phase='domain91';
 }
 function saveMystery91(){if(!entering71)store71()}
-function sayMystery91(t,bad=false){plot.msg=t;plot.error91=bad;panel();render();saveMystery91()}
+let mysteryErrorSerial103=0;
+function sayMystery91(t,bad=false){clearStudioHint107(false);plot.msg=t;plot.error91=bad;if(bad)mysteryErrorSerial103++;panel();render();saveMystery91()}
 function recordPoint91(e,p){
  if(plot.phase!=='points')return;
  try{
@@ -1497,12 +1499,14 @@ function recordPoint91(e,p){
  }catch(err){sayMystery91(err.message,true)}
 }
 // The two-point confirmation is shown once, at the moment the second point is accepted.
-function addFocusSparkles98(host,tone='gold',perimeter=false){
- host.classList.add('focusSpark98',tone==='blue'?'focusBlue98':'focusGold98');
+function addFocusSparkles98(host,tone='gold',perimeter=false,preserveContents=false){
+ host.classList.add('focusSpark98',tone==='berry'?'focusBerry102':tone==='blue'?'focusBlue98':'focusGold98');
  if(perimeter){
   host.classList.add('equationHalo99');
-  const mathText=document.createElement('span');mathText.className='focusMath99';mathText.textContent=host.textContent;
-  host.replaceChildren(mathText);
+  if(!preserveContents){
+   const mathText=document.createElement('span');mathText.className='focusMath99';mathText.textContent=host.textContent;
+   host.replaceChildren(mathText);
+  }
  }
  const field=document.createElement('span');field.className='focusSparkleField98';field.setAttribute('aria-hidden','true');
  // Different star sizes and independent lifecycles follow the rim, leaving the math clear.
@@ -1580,18 +1584,25 @@ function currentHandoff96(){
  if(state?.mode!=='Mystery Mosaic'||!handoff||handoff.owner!==state||handoff.work!==plot||handoff.step!==state.step||handoff.index!==plot.i||plot.phase!=='points'||plot.pts.length!==0)return null;
  return handoff;
 }
+// Plotting a function uses its right-hand expression; shading uses the left variable and comparison.
+function emphasizePlotFunction104(container,eqText){
+ const parts=eqText.match(/^([xy])\s+(≤|≥|<|>)\s+([\s\S]+)$/);if(!parts)return;
+ const rhs=document.createElement('strong');rhs.className='plotRhsFocus104';rhs.textContent=parts[3];
+ container.replaceChildren(parts[1]+' '+parts[2]+' ',rhs);
+}
 function animateInequalityChange99(card,newEquation){
  const handoff=currentHandoff96();if(!handoff)return;
  const now=performance.now();if(handoff.swapStart99===null)handoff.swapStart99=now;
  const elapsed=Math.max(0,now-handoff.swapStart99);
  if(elapsed>=1750)return;
  card.classList.add('equationSwap99');card.style.setProperty('--swap-offset99',(-elapsed)+'ms');
- const incoming=document.createElement('span');incoming.className='equationIncoming99';incoming.textContent=newEquation;
+ const destination=card.querySelector('.focusMath99')||card;
+ const incoming=document.createElement('span');incoming.className='equationIncoming99';incoming.textContent=newEquation;emphasizePlotFunction104(incoming,newEquation);
  if(handoff.previousEquation&&handoff.previousEquation!==newEquation){
   const outgoing=document.createElement('span');outgoing.className='equationOutgoing99';outgoing.textContent=handoff.previousEquation;outgoing.setAttribute('aria-hidden','true');
-  card.replaceChildren(outgoing,incoming);
+  destination.replaceChildren(outgoing,incoming);
  }else{
-  card.classList.add('equationNoOld99');card.replaceChildren(incoming);
+  card.classList.add('equationNoOld99');destination.replaceChildren(incoming);
  }
 }
 function mystHandoff94(host){
@@ -1608,10 +1619,49 @@ function mystHandoff94(host){
 // Use the existing graph-side progress strip, not the math instruction panel.
 // Keep the same banner node through repeated progress refreshes so its animation plays once.
 const baseProgress96=progress20;
+let studioHint107=null,studioHintSerial107=0;
+function activeStudioHint107(){
+ if(!state||!studioHint107||studioHint107.owner!==state||studioHint107.mode!==state.mode||studioHint107.step!==state.step||
+  (state.mode==='Trace & Create'&&studioHint107.boundary!==state.boundaryWork?.i))return null;
+ return studioHint107;
+}
+function showStudioHint107(message,source='work'){
+ if(!state||!message)return;
+ studioHint107={owner:state,mode:state.mode,step:state.step,boundary:state.boundaryWork?.i,msg:String(message),serial:++studioHintSerial107,source};
+ const status=$('status');if(status)status.textContent='';
+ progress20();
+}
+function clearStudioHint107(update=true){
+ if(!studioHint107)return;
+ studioHint107=null;if(update)progress20();
+}
+function showGraphHint103(host,text){
+ const banner=document.createElement('div');banner.className='graphHint103';banner.setAttribute('role','alert');
+ const icon=document.createElement('span');icon.className='graphHintIcon103';icon.textContent='!';icon.setAttribute('aria-hidden','true');
+ const copy=document.createElement('div');copy.className='graphHintCopy103';
+ const title=document.createElement('strong');title.className='graphHintTitle103';title.textContent='Try again!';
+ const message=document.createElement('span');message.className='graphHintMessage103';message.textContent=text;
+ copy.append(title,message);banner.append(icon,copy);host.replaceChildren(banner);
+}
 progress20=function(){
- const handoff=currentHandoff96();
- paneProgress20.classList.toggle('mysteryProgress96',state?.mode==='Mystery Mosaic');
+ const mystery=state?.mode==='Mystery Mosaic',general=activeStudioHint107();
+ const hint=general?{owner:general.owner,work:general,msg:general.msg,serial:general.serial,kind:'general'}:
+  mystery&&plot.error91&&plot.msg?{owner:state,work:plot,msg:plot.msg,serial:mysteryErrorSerial103,kind:'mystery'}:null;
+ const bad=!!hint,handoff=bad?null:currentHandoff96();
+ paneProgress20.classList.toggle('mysteryProgress96',mystery);
+ paneProgress20.classList.toggle('graphError103',bad);
  paneProgress20.classList.toggle('graphHandoff96',!!handoff);
+ if(bad){
+  paneProgress20.hidden=false;paneProgress20.handoff96=null;
+  const old=paneProgress20.error103;
+  // A new incorrect attempt always animates; ordinary redraws keep the same alert node.
+  if(!old||old.kind!==hint.kind||old.owner!==hint.owner||old.work!==hint.work||old.msg!==hint.msg||old.serial!==hint.serial||!paneProgress20.querySelector('.graphHint103')){
+   paneProgress20.error103=hint;
+   showGraphHint103(paneProgress20,hint.msg);
+  }
+  return;
+ }
+ paneProgress20.error103=null;
  if(handoff){
   paneProgress20.hidden=false;
   if(paneProgress20.handoff96!==handoff||!paneProgress20.querySelector('.boundaryHandoff94')){
@@ -1636,7 +1686,7 @@ function chooseShade91(e,direction){
   const sign=e.c.op.replace('>=','≥').replace('<=','≤');
   sayMystery91('Not quite. Read '+(e.c.family==='Vertical'?'x':'y')+' '+sign+' the expression: which side satisfies that comparison?',true);return
  }
- plot.done.push(e);plot.i++;plot.pts=[];plot.marks91=[];plot.phase='points';plot.error91=false;
+ clearStudioHint107(false);plot.done.push(e);plot.i++;plot.pts=[];plot.marks91=[];plot.phase='points';plot.error91=false;
  plot.msg='Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.';
  const boundaryTotal=currentEdges91().length;
  if(plot.i>=boundaryTotal){completeMysteryPane91();return}
@@ -1652,7 +1702,7 @@ function markText91(e,marks){
 function setMarks91(e,marks){
  if(plot.phase!=='domain91')return;
  if(!marks.every(Number.isFinite))return;
- const wasCorrect=correctInterval91(e,plot.marks91);
+ clearStudioHint107(false);const wasCorrect=correctInterval91(e,plot.marks91);
  plot.marks91=marks.slice(0,2);const ready=correctInterval91(e,plot.marks91);
  plot.msg=ready?'Correct '+(mysteryAxis89(e)==='x'?'domain':'range')+'! Click Erase and solder.':marks.length===2?'Check your highlighted interval, then click Erase and solder.':marks.length===1?'Select the other endpoint.':'Highlight both endpoints.';
  plot.error91=false;panel();render();saveMystery91();
@@ -1688,6 +1738,7 @@ function shadeOptions91(ch,e,add){
   if(vertical){g.rect(side==='left'?0:80,0,80,86)}
   else{const above=side==='above';g.moveTo(0,above?0:66);g.lineTo(160,above?0:23);g.lineTo(160,above?23:86);g.lineTo(0,above?66:86);g.closePath()}
   g.fill();g.strokeStyle='#236a8a';g.lineWidth=3;g.beginPath();g.moveTo(vertical?80:0,vertical?0:66);g.lineTo(vertical?80:160,vertical?86:23);if(e.c.op.length===1)g.setLineDash([6,4]);g.stroke();
+  addFocusSparkles98(b,'berry',true,true);b.classList.add('shadeSparkle106');
   b.onclick=()=>chooseShade91(e,side);row.append(b)
  }
  ch.append(row)
@@ -1708,11 +1759,22 @@ panel=function(){
  add('h4','Boundary '+(plot.i+1)+' of '+list.length);
  add('div','Step '+stageNo+' of 4 · '+['Plot points','Highlight restriction','Erase and solder','Choose shading'][stageNo-1],'mysteryStage91');
  const equationText=equation61(e.c),inequalityCard=add('h3',equationText,'mysteryEquation91');
- if(stage==='points')animateInequalityChange99(inequalityCard,equationText);
- const restrictionCard=add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
- if(stage==='domain91'||stage==='erase91')addFocusSparkles98(restrictionCard,'gold');
- if(stage==='shade91'){
+ if(stage==='points'){
   addFocusSparkles98(inequalityCard,'blue',true);
+  const mathText=inequalityCard.querySelector('.focusMath99');if(mathText)emphasizePlotFunction104(mathText,equationText);
+  animateInequalityChange99(inequalityCard,equationText);
+ }
+ const restrictionCard=add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
+ if(stage==='domain91'||stage==='erase91'){
+  addFocusSparkles98(restrictionCard,'gold',true);
+  const mathText=restrictionCard.querySelector('.focusMath99');
+  if(mathText){
+   const variable=document.createElement('strong');variable.className='restrictionAxisFocus101';variable.textContent=axis;
+   mathText.replaceChildren((vertical?'Range: ':'Domain: ')+display61(e.l)+' ≤ ',variable,' ≤ '+display61(e.r));
+  }
+ }
+ if(stage==='shade91'){
+  addFocusSparkles98(inequalityCard,'berry',true);
   const mathText=inequalityCard.querySelector('.focusMath99'),parts=equationText.match(/^([xy])\s+(≤|≥|<|>)\s+([\s\S]+)$/);
   if(mathText&&parts){
    const subject=document.createElement('strong');subject.className='shadeMathFocus100';subject.textContent=parts[1]+' '+parts[2];
@@ -1720,7 +1782,7 @@ panel=function(){
   }
  }
  if(stage==='points'){
-  add('p','Click the graph to plot ANY TWO different points on the function.','mysteryInstruction91');
+  add('p','Click the graph to plot ANY TWO different points on the function.','mysteryInstruction91 plotInstruction107');
   add('p','Points may be outside the restriction. You will highlight the correct '+(vertical?'range':'domain')+' in the next step.','mysterySupport91');
   add('strong',plot.pts.length+' / 2 points plotted on Boundary '+(plot.i+1),'pointCount91');
   for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')','pointDone89');
@@ -1733,7 +1795,7 @@ panel=function(){
   const arrow=document.createElement('span');arrow.className='solderArrow92';arrow.textContent='→';arrow.setAttribute('aria-hidden','true');
   label.append(arrow);sketchBtn.append(cue,label);
  }else if(stage==='domain91'){
-  add('p','Highlight the '+(vertical?'range':'domain')+' on the '+axis+'-axis or dotted outline.','mysteryInstruction91');
+  add('p','Highlight the '+(vertical?'range':'domain')+' on the '+axis+'-axis or dotted outline.','mysteryInstruction91 restrictionInstruction107');
   const axisInstruction=add('p','','mysterySupport91');
   const axisEmphasis=document.createElement('strong');axisEmphasis.textContent='on the axis or dotted function outline';
   axisInstruction.append('Drag between the two endpoints ',axisEmphasis,', or tap the endpoints one at a time.');
@@ -1753,18 +1815,19 @@ panel=function(){
   const tools=document.createElement('div');tools.className='intervalTools91';ch.append(tools);
   for(const [text,fn] of [['Clear highlight',()=>setMarks91(e,[])],['Fit axis',()=>{view={...view};mysteryFit91(e);render();saveMystery91()}]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;tools.append(b)}
  }else if(stage==='erase91'){
-  add('p','Erasing outside the restriction, then soldering the correct edge…','mysteryInstruction91');
+  add('p','Erasing outside the restriction, then soldering the correct edge…','mysteryInstruction91 restrictionInstruction107');
  }else{
-  add('p',vertical?'Which side should be shaded — left or right?':'Which side should be shaded — above or below?','mysteryInstruction91');
+  add('p',vertical?'Which side should be shaded — left or right?':'Which side should be shaded — above or below?','mysteryInstruction91 shadeInstruction107');
   add('p','Use the inequality sign to decide.','mysterySupport91');
   shadeOptions91(ch,e,add)
  }
  const msg=plot.msg||((plot.i>0&&stage==='points')?'Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.':'');
- if(msg&&(!handoffVisible||plot.error91||!/^Boundary \d+ complete\./.test(msg))){const note=add('p',msg,plot.error91?'pointError89':'pointActive90');note.setAttribute('role','status')}
+ if(msg&&!plot.error91&&(!handoffVisible||!/^Boundary \d+ complete\./.test(msg))){const note=add('p',msg,'pointActive90');note.setAttribute('role','status')}
  progress()
 };
 plotClick=function(x,y,tol){
  const e=activeMystery91();if(!e){if(state?.mode==='Mystery Mosaic')return;return previousMysteryClick91(x,y,tol);}
+ if(plot.phase==='shade91'){sayMystery91(mysteryAxis89(e)==='y'?'Choose Shade left or Shade right in the left panel.':'Choose Shade above or Shade below in the left panel.',true);return}
  if(plot.phase!=='points')return;
  if(plot.pts.length===2){sayMystery91('Click Sketch outline of function to continue.');return}
  const t=independent89(e,[x,y]),eps=Math.min(Math.max(tol||0,.00001),.35);
@@ -1794,6 +1857,15 @@ function solderEdge91(g,e,l,r){
 function curveSelection98(g,e,marks){
  if(marks.length===2){const [lo,hi]=[...marks].sort((a,b)=>a-b);curve91(g,e,lo,hi,'rgba(240,174,50,.62)',12,[],3)}
 }
+// Gold identifies the whole active coordinate axis; the thicker interval marks retain their own contrast.
+function restrictionAxisGlow105(g,e){
+ const vertical=mysteryAxis89(e)==='y',[zeroX,zeroY]=graphXY91([0,0]),position=vertical?zeroX:zeroY;
+ if(!Number.isFinite(position)||position<2||position>798)return;
+ g.save();g.setLineDash([]);g.lineCap='butt';
+ g.beginPath();if(vertical){g.moveTo(position,2);g.lineTo(position,798)}else{g.moveTo(2,position);g.lineTo(798,position)}
+ g.strokeStyle='rgba(239,181,48,.30)';g.lineWidth=7;g.stroke();
+ g.strokeStyle='#c48b18';g.lineWidth=3;g.stroke();g.restore();
+}
 function axisSelection91(g,e,marks){
  if(!marks.length)return;
  const vertical=mysteryAxis89(e)==='y',xy=t=>graphXY91(vertical?[0,t]:[t,0]);
@@ -1806,7 +1878,8 @@ render=function(g=ctx,clean=false){
  previousRender91(g,clean);
  if(clean||g!==ctx)return;
  const e=activeMystery91();if(!e)return;
- if(plot.phase==='domain91'){const [l,r]=viewInterval91(e),marks=axisDrag91?.moved?[axisDrag91.start,axisDrag91.end]:plot.marks91||[];curveSelection98(g,e,marks);outline91(g,e,l,r);axisSelection91(g,e,marks)}
+ if(plot.phase==='domain91'){const [l,r]=viewInterval91(e),marks=axisDrag91?.moved?[axisDrag91.start,axisDrag91.end]:plot.marks91||[];restrictionAxisGlow105(g,e);curveSelection98(g,e,marks);outline91(g,e,l,r);axisSelection91(g,e,marks)}
+ else if(plot.phase==='erase91'){restrictionAxisGlow105(g,e);axisSelection91(g,e,plot.marks91||[])}
  else if(plot.phase==='shade91')solderEdge91(g,e,e.l,e.r)
 };
 function pointerWorld91(ev){
@@ -2150,4 +2223,153 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
 #studio #challenge .mysteryEquation91.equationHalo99 .shadeMathFocus100{
  color:#8b2354;font-weight:900;text-shadow:0 1px 0 #fff;
 }
+
+/* Show the restriction's independent variable and animate gold reflections on all four sides. */
+#studio #challenge .mysteryDomain89.focusGold98.equationHalo99{
+ min-height:78px;line-height:1.23;padding:19px 15px;
+ font-size:clamp(23px,2.15vw,29px);border:2px solid #cf931e;border-radius:10px;
+ background:linear-gradient(125deg,#fffaf0,#ffe8a6);
+ --spark-core:#fffef5;--spark-ray:#b47512;--spark-halo:#f1b52f;
+ box-shadow:0 0 0 3px #f0c85a8f,0 0 19px #eeb5349c,inset 0 0 13px #ffe3a070;
+ animation:restrictionHaloGlow101 2.8s ease-in-out infinite;
+}
+#studio #challenge .mysteryDomain89.equationHalo99 .focusMath99{color:#704211;text-shadow:0 0 4px #fff7d5}
+#studio #challenge .mysteryDomain89.equationHalo99 .restrictionAxisFocus101{
+ font-weight:900;color:#8b2354;text-shadow:0 1px 0 #fff;
+ font-size:1.08em;
+}
+#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98{
+ background:radial-gradient(circle,#fff 0 14%,#fff1ba 23%,#f4bb4180 36%,transparent 72%);
+ filter:drop-shadow(0 0 3px #d98f12) drop-shadow(0 0 6px #f2c554);
+}
+#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98::before,
+#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98::after{
+ background:radial-gradient(circle,#fff 0 25%,#fff4c8 33%,#e7ab36 49%,#9d6009 67%,transparent 90%);
+}
+@keyframes restrictionHaloGlow101{
+ 0%,100%{box-shadow:0 0 0 3px #f0c85a77,0 0 14px #eeb53475,inset 0 0 11px #ffe3a055}
+ 50%{box-shadow:0 0 0 4px #f0c85acc,0 0 25px #eeb534bb,inset 0 0 18px #ffe3a085}
+}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge .mysteryDomain89.focusGold98.equationHalo99{animation:none}
+}
+
+/* Match the shading glints to the bold berry variable and comparison sign. */
+#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99{
+ font-size:clamp(33px,3vw,44px);min-height:84px;line-height:1.19;
+ padding:20px 16px;border:2px solid #ae4777;border-radius:10px;
+ background:linear-gradient(125deg,#fffafd,#fbe5ee);
+ --spark-core:#fff;--spark-ray:#8b2354;--spark-halo:#cc6c9a;
+ box-shadow:0 0 0 3px #df9cbe95,0 0 19px #c44e87a0,inset 0 0 13px #f4c7dc65;
+ animation:berryHaloGlow102 2.8s ease-in-out infinite;
+}
+#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusMath99{color:#25333b;text-shadow:0 0 4px #fff7fc}
+#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98{
+ background:radial-gradient(circle,#fff 0 14%,#ffe2f1 23%,#da78aa80 36%,transparent 72%);
+ filter:drop-shadow(0 0 3px #aa306b) drop-shadow(0 0 6px #df80ad);
+}
+#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98::before,
+#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98::after{
+ background:radial-gradient(circle,#fff 0 25%,#ffe5f3 33%,#ca5b92 49%,#8b2354 67%,transparent 90%);
+}
+@keyframes berryHaloGlow102{
+ 0%,100%{box-shadow:0 0 0 3px #df9cbe77,0 0 14px #c44e8775,inset 0 0 11px #f4c7dc55}
+ 50%{box-shadow:0 0 0 4px #df9cbecc,0 0 25px #c44e87bb,inset 0 0 18px #f4c7dc85}
+}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge .mysteryEquation91.focusBerry102.equationHalo99{animation:none}
+}
+
+/* Non-blocking, high-salience correction alerts in the existing strip above the graph. */
+#studio #paneProgress20.graphError103{padding:0;border:0;background:transparent}
+#studio #paneProgress20 .graphHint103{
+ box-sizing:border-box;width:100%;min-height:72px;display:flex;align-items:center;gap:13px;padding:10px 14px;
+ border:2px solid #b73d54;border-radius:10px;
+ background:linear-gradient(115deg,#fff9f0,#ffe6eb);color:#6f1d37;
+ animation:graphHintEnter103 .52s cubic-bezier(.18,.76,.24,1.08) both,graphHintGlow103 2.5s .52s ease-in-out infinite;
+ box-shadow:0 0 0 3px #e9a0ad80,0 0 18px #d4647a9c;
+}
+#studio #paneProgress20 .graphHintIcon103{
+ display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;
+ background:#a92e4b;color:#fff;border-radius:50%;font-size:32px;line-height:1;font-weight:900;
+ box-shadow:0 0 0 4px #f2b5c2;
+}
+#studio #paneProgress20 .graphHintCopy103{min-width:0;flex:1;line-height:1.28}
+#studio #paneProgress20 .graphHintTitle103{display:block;font-size:clamp(19px,1.8vw,24px);font-weight:900;color:#9c2450}
+#studio #paneProgress20 .graphHintMessage103{display:block;margin-top:4px;font-size:clamp(16px,1.45vw,20px);font-weight:800;color:#67213c;overflow-wrap:anywhere}
+@keyframes graphHintEnter103{
+ 0%{opacity:.25;transform:translateY(-9px) scale(.965)}
+ 58%{opacity:1;transform:translateY(0) scale(1.014)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes graphHintGlow103{
+ 0%,100%{box-shadow:0 0 0 3px #e9a0ad70,0 0 13px #d4647a77}
+ 50%{box-shadow:0 0 0 4px #e9a0adb0,0 0 23px #d4647aaa}
+}
+@media(prefers-reduced-motion:reduce){
+ #studio #paneProgress20 .graphHint103{animation:none}
+}
+
+/* Plotting/sketching uses blue for the right-hand function, independent from shading's berry cue. */
+#studio #challenge .mysteryEquation91.focusBlue98.equationHalo99 .focusMath99{color:#25333b}
+#studio #challenge .mysteryEquation91.focusBlue98.equationHalo99 .plotRhsFocus104{
+ color:#12659b;font-weight:900;text-shadow:0 1px 0 #fff;
+}
+#studio #challenge .mysteryEquation91.focusBlue98.equationHalo99.equationSwap99{
+ overflow:visible;
+ animation:plotEquationSwap104 1750ms ease-out var(--swap-offset99,0ms) both,
+ equationHaloGlow99 2.8s ease-in-out calc(1750ms + var(--swap-offset99,0ms)) infinite;
+}
+#studio #challenge .mysteryEquation91.focusBlue98.equationSwap99 .focusMath99{overflow:hidden}
+@keyframes plotEquationSwap104{
+ 0%{background:#f2faff;box-shadow:0 0 0 3px #91cefa65,0 0 12px #53b4ef70}
+ 25%{background:#cceaff;box-shadow:0 0 0 5px #91cefadd,0 0 32px #419ee8cc}
+ 65%{background:#e2f3ff;box-shadow:0 0 0 4px #91cefa99,0 0 20px #53b4ef99}
+ 100%{background:linear-gradient(125deg,#f9fdff,#deefff);box-shadow:0 0 0 3px #91cefa77,0 0 14px #53b4ef75,inset 0 0 11px #9fd9ff55}
+}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge .mysteryEquation91.focusBlue98.equationHalo99.equationSwap99{animation:none}
+}
+
+/* Both shading answers share the same berry perimeter sparkle treatment. */
+#studio #challenge .shadeChoices91{gap:12px}
+#studio #challenge button.shadeOption91.shadeSparkle106{
+ position:relative;isolation:isolate;min-width:0;overflow:visible;
+ padding:9px 7px;border:2px solid #ae4777;border-radius:9px;
+ background:#fff8f7!important;color:#3b2c38!important;
+ --spark-core:#fff;--spark-ray:#8b2354;--spark-halo:#cc6c9a;
+ box-shadow:0 0 0 2px #df9cbe60,0 0 10px #c44e8755;
+}
+#studio #challenge button.shadeOption91.shadeSparkle106>canvas,
+#studio #challenge button.shadeOption91.shadeSparkle106>strong,
+#studio #challenge button.shadeOption91.shadeSparkle106>span:not(.focusSparkleField98){position:relative;z-index:1}
+#studio #challenge button.shadeOption91.shadeSparkle106 .focusSparkleField98{inset:-2px;width:auto;z-index:0}
+#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98{
+ width:calc(var(--size)*.68);height:calc(var(--size)*.68);
+ background:radial-gradient(circle,#fff 0 14%,#ffe2f1 23%,#da78aa80 36%,transparent 72%);
+ filter:drop-shadow(0 0 3px #aa306b) drop-shadow(0 0 5px #df80ad);
+}
+#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98::before,
+#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98::after{
+ background:radial-gradient(circle,#fff 0 25%,#ffe5f3 33%,#ca5b92 49%,#8b2354 67%,transparent 90%);
+}
+#studio #challenge button.shadeOption91.shadeSparkle106:hover,
+#studio #challenge button.shadeOption91.shadeSparkle106:focus-visible{background:#fce9f1!important;border-color:#8b2354;box-shadow:0 0 0 3px #e5a6c7a0,0 0 11px #c44e8777}
+
+/* Color the active question/instruction to match its corresponding visual focus. */
+#studio #challenge .mysteryInstruction91.plotInstruction107{color:#12659b!important}
+#studio #challenge .mysteryInstruction91.restrictionInstruction107{color:#8a560d!important}
+#studio #challenge .mysteryInstruction91.shadeInstruction107{color:#8b2354!important}
 </style>
+
+<style>
+#traceDirections108{margin:0 0 10px;padding:9px 10px;border:1px solid #2587ae;border-radius:6px;background:#eaf6fc;color:#174f78;font-weight:750;font-size:14px;line-height:1.4}#traceDirections108[hidden]{display:none!important}#traceDirections108 strong{color:#12659b}#traceDirections108 .shade108{color:#8b2354}
+</style>
+<script>
+(function(){
+ const directions=document.createElement('div');directions.id='traceDirections108';directions.hidden=true;directions.innerHTML='Write the equation for the <strong>glowing blue boundary</strong> and select the <span class="shade108">appropriate shading</span>.';
+ $('bounds').before(directions);
+ function sync108(){directions.hidden=!tracing();if(!directions.hidden){directions.style.display='';if(directions.nextElementSibling!==$('bounds'))$('bounds').before(directions);}}
+ for(const name of ['refresh','setupSequence','enter','resetEditor']){const old=({refresh,setupSequence,enter,resetEditor})[name];const wrapped=function(...args){const result=old.apply(this,args);sync108();return result};if(name==='refresh')refresh=wrapped;else if(name==='setupSequence')setupSequence=wrapped;else if(name==='enter')enter=wrapped;else resetEditor=wrapped;}
+})();
+</script>
