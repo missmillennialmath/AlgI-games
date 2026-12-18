@@ -131,11 +131,11 @@ const oldRefresh=refresh,oldRender=render,oldEnter=enter,oldReset=resetEditor;
 function clearPlot(){plot={i:0,pts:[],done:[],phase:'points',msg:''}}
 function edges(p){return [...p.cs.map(c=>({c,l:p.xmin,r:p.xmax})),{c:{family:'Vertical',k:p.xmin,op:'>='},l:Math.max(p.ymin,val(p.cs[0],p.xmin)),r:Math.min(p.ymax,val(p.cs[1],p.xmin))},{c:{family:'Vertical',k:p.xmax,op:'<='},l:Math.max(p.ymin,val(p.cs[0],p.xmax)),r:Math.min(p.ymax,val(p.cs[1],p.xmax))}].filter(e=>e.r-e.l>1e-7)}
 function expected(e){let n=['Linear','Horizontal','Vertical'].includes(e.c.family)?2:3;return Array.from({length:n},(_,i)=>{let t=e.l+(e.r-e.l)*i/(n-1);return e.c.family==='Vertical'?[e.c.k,t]:[t,val(e.c,t)]})}
-function panel(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildren();let h=document.createElement('h3');h.textContent=p?'Mystery pane '+(state.step+1)+' of '+targets().length:'Revealed: '+state.picture;ch.append(h);if(!p)return;let e=edges(p)[plot.i];let t=document.createElement('p');t.textContent=p.cs.map(eq).join(' ; ')+' ; '+p.xmin+' ≤ x ≤ '+p.xmax;ch.append(t);let a=document.createElement('p');a.textContent=e?'Boundary: '+eq(e.c).replace(/[≥≤]/,'=')+' | '+e.l.toFixed(2)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+e.r.toFixed(2):'Click inside the common solution region to shade it.';ch.append(a);if(e){let b=document.createElement('p');b.textContent='Plot '+expected(e).length+' points: both endpoints'+(expected(e).length===3?' and the midpoint':'')+'. Click the graph or enter exact coordinates.';ch.append(b);let x=document.createElement('input'),y=document.createElement('input'),btn=document.createElement('button');x.placeholder='x';y.placeholder='y';x.style.width=y.style.width='42%';btn.textContent='Plot point';btn.onclick=()=>{try{if(!x.value.trim()||!y.value.trim())throw Error('Enter both coordinates.');plotClick(num(x.value),num(y.value),.015)}catch(err){plot.msg=err.message;panel()}};ch.append(x,y,btn);if(plot.pts.length===expected(e).length){let b=document.createElement('button');b.textContent='Draw boundary';b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='Boundary complete.';panel();render()};ch.append(b)}}let m=document.createElement('p');m.textContent=plot.msg;ch.append(m)}
+function panel(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildren();let h=document.createElement('h3');h.textContent=p?'Mystery pane '+(state.step+1)+' of '+targets().length:'Revealed: '+state.picture;ch.append(h);if(!p)return;let e=edges(p)[plot.i];let t=document.createElement('p');t.textContent=p.cs.map(eq).join(' ; ')+' ; '+p.xmin+' ≤ x ≤ '+p.xmax;ch.append(t);let a=document.createElement('p');a.textContent=e?'Boundary: '+eq(e.c).replace(/[≥≤]/,'=')+' | '+e.l.toFixed(2)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+e.r.toFixed(2):'Click inside the common solution region to shade it.';ch.append(a);if(e){let b=document.createElement('p');b.textContent='Plot '+expected(e).length+' points: both endpoints'+(expected(e).length===3?' and the midpoint':'')+'. Click the graph or enter exact coordinates.';ch.append(b);let x=document.createElement('input'),y=document.createElement('input'),btn=document.createElement('button');x.placeholder='x';y.placeholder='y';x.style.width=y.style.width='42%';btn.textContent='Plot point';btn.onclick=()=>{try{if(!x.value.trim()||!y.value.trim())throw Error('Enter both coordinates.');plotClick(num(x.value),num(y.value),.015)}catch(err){plot.msg=err.message;panel()}};ch.append(x,y,btn);if(plot.pts.length===expected(e).length){let b=document.createElement('button');b.textContent='Draw boundary';b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='';panel();render()};ch.append(b)}}let m=document.createElement('p');m.textContent=plot.msg;ch.append(m)}
 function plotClick(x,y,tol){let p=targets()[state.step];if(!p)return;let e=edges(p)[plot.i];if(!e){if(inside(p,x,y)){snapshot();state.panes.push(p);queueSolder50(p);state.step++;clearPlot();refresh();if(state.step===targets().length)showGallery()}else{plot.msg='This point is outside the common solution region.';panel()}return}let q=expected(e).find(q=>Math.hypot(q[0]-x,q[1]-y)<=tol);if(!q)plot.msg='Check the restricted endpoint or midpoint. Substitute x into the boundary equation.';else if(plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]))plot.msg='Choose another required point.';else{plot.pts.push(q);plot.msg='Correct point!'}panel();render()}
 refresh=function(save=true){oldRefresh(save);if(state.mode==='Mystery Mosaic'){panel();let aside=$('challenge').parentElement;for(let el of aside.children)el.style.display=el===$('challenge')?'':'none';}else for(let el of $('challenge').parentElement.children)el.style.display=''};
 resetEditor=function(){clearPlot();oldReset()};
-render=function(g=ctx,clean=false){oldRender(g,clean);if(!state||state.mode!=='Mystery Mosaic'||clean)return;let X=x=>400+(x-view.x)*400/view.r,Y=y=>400-(y-view.y)*400/view.r;g.save();for(let e of plot.done){g.beginPath();for(let i=0;i<=100;i++){let t=e.l+(e.r-e.l)*i/100,x=e.c.family==='Vertical'?e.c.k:t,y=e.c.family==='Vertical'?t:val(e.c,t);if(i)g.lineTo(X(x),Y(y));else g.moveTo(X(x),Y(y))}g.strokeStyle='#666';g.lineWidth=4;g.stroke();g.strokeStyle='#ddd';g.lineWidth=2;g.stroke()}for(let q of plot.pts){g.beginPath();g.arc(X(q[0]),Y(q[1]),5,0,Math.PI*2);g.fillStyle='#a51e38';g.fill()}g.restore()};
+render=function(g=ctx,clean=false){oldRender(g,clean);if(!state||state.mode!=='Mystery Mosaic'||clean)return;let X=x=>400+(x-view.x)*400/view.r,Y=y=>400-(y-view.y)*400/view.r;g.save();for(let e of plot.done){g.beginPath();for(let i=0;i<=100;i++){let t=e.l+(e.r-e.l)*i/100,x=e.c.family==='Vertical'?e.c.k:t,y=e.c.family==='Vertical'?t:val(e.c,t);if(i)g.lineTo(X(x),Y(y));else g.moveTo(X(x),Y(y))}g.setLineDash(e.c.op.length===1?[7,5]:[]);g.strokeStyle='#41464d';g.lineWidth=6;g.stroke();g.strokeStyle='#d3d7dd';g.lineWidth=3;g.stroke();g.setLineDash([])}for(let q of (plot.phase==='points'?plot.pts:[])){g.beginPath();g.arc(X(q[0]),Y(q[1]),5,0,Math.PI*2);g.fillStyle='#a51e38';g.fill()}g.restore()};
 const oldPointer=cv.onpointerdown;cv.onpointerdown=e=>{if(state.mode!=='Mystery Mosaic'||$('pan').checked||state.step>=targets().length)return oldPointer(e);let r=cv.getBoundingClientRect();plotClick(view.x+((e.clientX-r.left)/r.width-.5)*2*view.r,view.y-((e.clientY-r.top)/r.height-.5)*2*view.r,view.r*0.035)};
 
 const lessons={
@@ -459,7 +459,7 @@ const panel16=panel;panel=function(){panel16();let el=$('workProgress16');if(el&
 #paneProgress20{background:#321b28;color:#fff5df;border:1px solid #99918a;padding:10px 14px;margin:0 0 8px;border-radius:6px;font-size:16px;font-weight:700}#paneProgress20 small{display:block;font-weight:400}#studio #boundarySequence{color:#153449;background:#e7f5fb!important}#studio #bounds.boundary20{padding:10px;border:2px solid #168bc0!important;border-radius:8px;background:#f2faff}#studio .edgeLimits20{padding:10px 0;border-top:1px solid #9ec8dc;margin-top:10px}#studio .edgeLimits20 input{width:70px;max-width:32%}#paneDone20[hidden]{display:none}#paneDone20{position:fixed;inset:0;background:#000a;z-index:90;display:grid;place-items:center}#paneDone20 .tutorialCard{color:#fff5df;text-align:center;background:#30232c}#paneDone20 h2{color:#ffe3a0}
 </style><div id="paneDone20" hidden role="dialog" aria-modal="true"><div class="tutorialCard"><h2>✦ Pane complete! ✦</h2><p id="paneDoneText20"></p><button id="nextPane20">Start Next Pane&nbsp; ➜</button></div></div><script>
 const paneProgress20=document.createElement('div');paneProgress20.id='paneProgress20';paneProgress20.hidden=true;document.querySelector('#studio article').prepend(paneProgress20);
-function progress20(){if(!state||state.mode==='Free Draw'){paneProgress20.hidden=true;return}paneProgress20.hidden=false;let ps=targets(),p=ps[state.step],n=state.mode==='Mystery Mosaic'?(plot.i||0):(state.boundaryWork?.answers?.filter(Boolean).length||0),total=p?(state.mode==='Mystery Mosaic'?edges(p).length:traceEdges(p).length):0;paneProgress20.textContent=p?`Pane ${state.step+1} of ${ps.length}  ·  Boundary ${Math.min((state.mode==='Mystery Mosaic'?n:(state.boundaryWork?.i||0))+1,total)} of ${total}`:'Artwork complete!';let sub=document.createElement('small');sub.textContent=p?(n===total?'All boundaries complete — shade the pane.':`${n} of ${total} boundaries soldered on this pane`):`${ps.length} panes completed`;paneProgress20.append(sub)}
+function progress20(){if(!state||state.mode==='Free Draw'){paneProgress20.hidden=true;return}paneProgress20.hidden=false;let ps=targets(),p=ps[state.step],n=state.mode==='Mystery Mosaic'?(plot.i||0):(state.boundaryWork?.answers?.filter(Boolean).length||0),total=p?(state.mode==='Mystery Mosaic'?edges(p).length:traceEdges(p).length):0;paneProgress20.textContent=p?`Pane ${state.step+1} of ${ps.length}  ·  Boundary ${Math.min((state.mode==='Mystery Mosaic'?n:(state.boundaryWork?.i||0))+1,total)} of ${total}`:'Artwork complete!';let sub=document.createElement('small');sub.textContent=p?(n===total?'All boundaries complete — ready to finish the pane.':`${n} of ${total} boundaries soldered on this pane`):`${ps.length} panes completed`;paneProgress20.append(sub)}
 const setup20=setupSequence;setupSequence=function(){document.querySelectorAll('.edgeLimits20').forEach(e=>e.remove());setup20();let q=tracing();let heading=$('xmin').closest('.row').previousElementSibling; if(heading)heading.style.display=state.mode==='Trace & Create'?'none':'';for(let id of ['xmin','ymin'])$(id).closest('.row').style.display=state.mode==='Trace & Create'?'none':'';let bounds=$('bounds');bounds.classList.toggle('boundary20',!!q);if(q){let lo=$('edgeLo');if(lo){let block=lo.closest('.row').parentElement;block.classList.add('edgeLimits20');block.style.border='0';block.style.padding='10px 0';bounds.firstElementChild.append(block)}let check=$('seqCheck');if(check){check.textContent='Check & solder this boundary';let old=check.onclick;check.onclick=()=>{$('status').textContent='';old();progress20()}}}progress20()};
 const finish20=finishTrace;finishTrace=function(q,w){let completed=state.step+1,total=targets().length;finish20(q,w);if(completed<total){$('paneDoneText20').textContent=`Pane ${completed} of ${total} is finished. Your next pane has ${traceEdges(targets()[state.step]).length} boundaries.`;afterSolder50(()=>{$('paneDone20').hidden=false;$('nextPane20').focus()})}progress20()};$('nextPane20').onclick=()=>{$('paneDone20').hidden=true;progress20();$('status').textContent='New pane — start with boundary 1.'};
 const refresh20=refresh;refresh=function(save=true){refresh20(save);progress20()};const panel20=panel;panel=function(){panel20();progress20()};
@@ -766,7 +766,7 @@ mysteryOptions22=function(){let f=[...document.querySelectorAll('.family:checked
 function nice61(n){return Number.isFinite(n)&&Math.abs(n*2-Math.round(n*2))<1e-8}
 function display61(n){return fmt56(n)}
 function equation61(c){let f=display61,shift=c.h<0?'(x + '+f(-c.h)+')':'(x − '+f(c.h)+')',k=c.k<0?' − '+f(-c.k):' + '+f(c.k),a=f(c.a);let rhs=c.family==='Linear'?a+'x'+k:c.family==='Quadratic'?a+shift+'²'+k:c.family==='Cubic'?a+shift+'³'+k:c.family==='Absolute Value'?a+'|'+shift+'|'+k:c.family==='Exponential'?a+' · ('+f(c.b)+')^'+shift+k:f(c.k);return (c.family==='Vertical'?'x':'y')+' '+(c.op==='>='?'≥':c.op==='<='?'≤':c.op)+' '+rhs}
-panel=function(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildren();function add(tag,t){let el=document.createElement(tag);el.textContent=t;ch.append(el);return el}add('h3',p?'Mystery pane '+(state.step+1)+' of '+targets().length:'Revealed: '+state.picture);if(!p)return;let e=edges(p)[plot.i];add('p',p.cs.map(equation61).join(' ; ')+' ; '+display61(p.xmin)+' ≤ x ≤ '+display61(p.xmax));if(!e){add('strong','Click inside the common solution region to shade it.');add('p',plot.msg);return}add('h4','Boundary '+(plot.i+1)+' of '+edges(p).length);add('p',equation61(e.c).replace(/[≥≤]/,'=')+' | '+display61(e.l)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+display61(e.r));add('p','Calculate the missing coordinate. For awkward coordinates, use the provided point to plot precisely.');let vertical=e.c.family==='Vertical';let autoDomain=0;for(let q of expected(e)){let endpoint=vertical?e.c.k:q[0];if(Math.abs(endpoint-Math.round(endpoint))>1e-8&&(vertical||Math.abs(q[0]-e.l)<1e-8||Math.abs(q[0]-e.r)<1e-8)){autoDomain++;if(!plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]))plot.pts.push(q);}}if(autoDomain)add('p','Non-integer domain endpoints are plotted automatically.').className='mathHint75';for(let q of expected(e)){let row=document.createElement('div');row.style.cssText='padding:8px;margin:6px 0;border:1px solid #bba9a0;border-radius:6px';ch.append(row);let done=plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]),given=q[vertical?1:0],answer=q[vertical?0:1],assist=!nice61(answer)||!nice61(given);let label=document.createElement('div');label.textContent=done?'✓ ('+q.map(display61).join(', ')+')':assist?'Provided point: ('+q.map(display61).join(', ')+')':(vertical?'y = ':'x = ')+display61(given);if(assist&&!done)label.className='mathHint75';row.append(label);if(done){row.style.borderColor='#26834b';continue}let b=document.createElement('button');b.textContent=assist?'Plot provided point':'Check & plot';let input=document.createElement('input');if(!assist){input.placeholder=vertical?'Find x':'Find y';row.append(input)}row.append(b);b.onclick=()=>{let v;try{v=assist?answer:num(input.value);if(!assist&&!input.value.trim())throw Error('Enter a value');if(Math.abs(v-answer)>1e-6)throw Error('Check your substitution');plotClick(q[0],q[1],1e-8)}catch(err){input.style.outline='2px solid #bd3847';label.textContent='✕ '+err.message+' • '+(vertical?'y = ':'x = ')+display61(given)}}}if(plot.pts.length===expected(e).length){let b=add('button','Draw boundary');b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='Boundary complete.';panel();render()}}add('p',plot.msg);let el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(targets().slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+plot.i)+' / '+targets().reduce((n,p)=>n+edges(p).length,0)};
+panel=function(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildren();function add(tag,t){let el=document.createElement(tag);el.textContent=t;ch.append(el);return el}add('h3',p?'Mystery pane '+(state.step+1)+' of '+targets().length:'Revealed: '+state.picture);if(!p)return;let e=edges(p)[plot.i];add('p',p.cs.map(equation61).join(' ; ')+' ; '+display61(p.xmin)+' ≤ x ≤ '+display61(p.xmax));if(!e){add('strong','Click inside the common solution region to shade it.');add('p',plot.msg);return}add('h4','Boundary '+(plot.i+1)+' of '+edges(p).length);add('p',equation61(e.c).replace(/[≥≤]/,'=')+' | '+display61(e.l)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+display61(e.r));add('p','Calculate the missing coordinate. For awkward coordinates, use the provided point to plot precisely.');let vertical=e.c.family==='Vertical';let autoDomain=0;for(let q of expected(e)){let endpoint=vertical?e.c.k:q[0];if(Math.abs(endpoint-Math.round(endpoint))>1e-8&&(vertical||Math.abs(q[0]-e.l)<1e-8||Math.abs(q[0]-e.r)<1e-8)){autoDomain++;if(!plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]))plot.pts.push(q);}}if(autoDomain)add('p','Non-integer domain endpoints are plotted automatically.').className='mathHint75';for(let q of expected(e)){let row=document.createElement('div');row.style.cssText='padding:8px;margin:6px 0;border:1px solid #bba9a0;border-radius:6px';ch.append(row);let done=plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]),given=q[vertical?1:0],answer=q[vertical?0:1],assist=!nice61(answer)||!nice61(given);let label=document.createElement('div');label.textContent=done?'✓ ('+q.map(display61).join(', ')+')':assist?'Provided point: ('+q.map(display61).join(', ')+')':(vertical?'y = ':'x = ')+display61(given);if(assist&&!done)label.className='mathHint75';row.append(label);if(done){row.style.borderColor='#26834b';continue}let b=document.createElement('button');b.textContent=assist?'Plot provided point':'Check & plot';let input=document.createElement('input');if(!assist){input.placeholder=vertical?'Find x':'Find y';row.append(input)}row.append(b);b.onclick=()=>{let v;try{v=assist?answer:num(input.value);if(!assist&&!input.value.trim())throw Error('Enter a value');if(Math.abs(v-answer)>1e-6)throw Error('Check your substitution');plotClick(q[0],q[1],1e-8)}catch(err){input.style.outline='2px solid #bd3847';label.textContent='✕ '+err.message+' • '+(vertical?'y = ':'x = ')+display61(given)}}}if(plot.pts.length===expected(e).length){let b=add('button','Draw boundary');b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='';panel();render()}}add('p',plot.msg);let el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(targets().slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+plot.i)+' / '+targets().reduce((n,p)=>n+edges(p).length,0)};
 </script>
 <script>for(const n of ["Sea Glass Swell", "Rolling Tide", "The Breaker", "Moonlit Bay", "Sunset Surf", "Knight Bust"]){const ps=registry54[n],f=[...new Set(ps.flatMap(p=>p.cs.map(c=>c.family)).filter(x=>F.includes(x)))];for(const list of [designs,cute])if(!list.some(d=>d[0]===n))list.push([n,f]);counts16.set(n,ps.reduce((a,p)=>a+traceEdges(p).length,0));mysteryNames61.add(n)}choices();</script><script>
 // Beta 64: final active-edge pass, independent of completed glass layers.
@@ -923,9 +923,9 @@ const panel76=panel, click76=plotClick;
 function linear76(e){return e&&['Linear','Horizontal','Vertical'].includes(e.c.family)}
 function current76(){const p=targets()[state.step];return p&&edges(p)[plot.i]}
 function valid76(e,x,y){return Number.isInteger(x)&&Number.isInteger(y)&&(e.c.family==='Vertical'?Math.abs(x-e.c.k)<1e-7:Math.abs(y-val(e.c,x))<1e-7)}
-panel=function(){const e=state?.mode==='Mystery Mosaic'&&current76();if(!linear76(e))return panel76();const ch=$('challenge');ch.replaceChildren();function add(tag,t){const a=document.createElement(tag);a.textContent=t;ch.append(a);return a}const ps=targets(),p=ps[state.step];add('h3','Mystery pane '+(state.step+1)+' of '+ps.length);add('h4','Boundary '+(plot.i+1)+' of '+edges(p).length);add('h3',equation61(e.c).replace(/[≥≤]/,'='));add('p',display61(e.l)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+display61(e.r));add('p','Click any two different integer-coordinate points on the line. Points may be outside the restriction.');add('strong',plot.pts.length+' / 2 points plotted');for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')');const msg=add('p',plot.msg);if(plot.msg&&!plot.msg.startsWith('Correct'))msg.className='mathHint75';if(plot.pts.length===2){const b=add('button','Draw boundary');b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='Boundary complete.';panel();render();store71()}}const el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(ps.slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+plot.i)+' / '+ps.reduce((n,p)=>n+edges(p).length,0);progress20();if(!entering71)store71()};
+panel=function(){const e=state?.mode==='Mystery Mosaic'&&current76();if(!linear76(e))return panel76();const ch=$('challenge');ch.replaceChildren();function add(tag,t){const a=document.createElement(tag);a.textContent=t;ch.append(a);return a}const ps=targets(),p=ps[state.step];add('h3','Mystery pane '+(state.step+1)+' of '+ps.length);add('h4','Boundary '+(plot.i+1)+' of '+edges(p).length);add('h3',equation61(e.c).replace(/[≥≤]/,'='));add('p',display61(e.l)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+display61(e.r));add('p','Plot two different points on the line within the given interval.');add('strong',plot.pts.length+' / 2 points plotted');for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')');const msg=add('p',plot.msg);if(plot.msg&&!plot.msg.startsWith('Correct'))msg.className='mathHint75';if(plot.pts.length===2){const b=add('button','Draw boundary');b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='';panel();render();store71()}}const el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(ps.slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+plot.i)+' / '+ps.reduce((n,p)=>n+edges(p).length,0);progress20();if(!entering71)store71()};
 plotClick=function(x,y,tol){const e=state?.mode==='Mystery Mosaic'&&current76();if(!linear76(e))return click76(x,y,tol);const a=Math.round(x),b=Math.round(y);if(Math.hypot(a-x,b-y)>Math.max(tol,.00001)||!valid76(e,a,b))plot.msg='Check that your point is on the line.';else if(plot.pts.some(q=>q[0]===a&&q[1]===b))plot.msg='Choose a different point.';else if(plot.pts.length<2){plot.pts.push([a,b]);plot.msg='Correct point!'}panel();render()};
-lessons['Mystery Mosaic'][2]=['2. Choose your points','For a straight line, choose any two different integer-coordinate points on the line. They do not have to be endpoints. For curves, follow the requested points.'];
+lessons['Mystery Mosaic'][2]=['2. Choose your points','For a straight line, choose two distinct points within the given interval. For curves, follow the requested points.'];
 lessons['Mystery Mosaic'][3]=['3. Plot your points','Click your two points on the graph. For curves, follow the displayed instructions.'];
 </script>
 <style>
@@ -1371,3 +1371,401 @@ new MutationObserver(syncBoundaryColors85).observe($('bounds'),{childList:true})
  const prevReset=resetEditor;resetEditor=function(){prevReset();if(state?.mode==='Free Draw')$('glassCutter88').scrollTop=0};
 })();
 </script>
+
+<style>
+#studio #challenge .mysteryDomain89{padding:7px 9px;border:1px solid #b9844e;border-radius:5px;background:#fff4d9;color:#704211;font-weight:750}
+#studio #challenge .pointEntry89{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+#studio #challenge .pointEntry89 label{flex:1 1 90px;min-width:0}
+#studio #challenge .pointEntry89 input{width:100%;box-sizing:border-box}
+#studio #challenge .pointHelper89{border:1px solid #78a4bb;border-radius:6px;background:#eaf6fc;color:#1e4156;margin:9px 0;font-size:13px;padding:7px}
+#studio #challenge .pointHelper89 summary{cursor:pointer;font-weight:750}
+#studio #challenge .helperBody89{padding-top:6px}
+#studio #challenge .helperSteps89 p{margin:5px 0;padding:4px;background:#fffdf5;color:#194c75;overflow-wrap:anywhere}
+#studio #challenge .helperSteps89:empty,#studio #challenge .helperFeedback89:empty{display:none}
+#studio #challenge .helperFeedback89,#studio #challenge .pointError89{color:#992d3a;font-weight:700}
+#studio #challenge .pointDone89{color:#216b41;font-weight:650}
+#studio #challenge .pointActive90{color:#174f78;font-weight:700;background:#eaf6fc;padding:8px;border-radius:5px;border-left:3px solid #2587ae}
+</style>
+<script>
+// Restricted point plotting and optional substitution practice for Mystery Mosaic.
+const mysteryAxis89=e=>e.c.family==='Vertical'?'y':'x';
+const independent89=(e,p)=>p[mysteryAxis89(e)==='x'?0:1];
+const domain89=(e,t)=>Number.isFinite(t)&&t>=e.l-1e-9&&t<=e.r+1e-9;
+const point89=(e,t)=>e.c.family==='Vertical'?[e.c.k,t]:[t,val(e.c,t)];
+const samePoint89=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<1e-7;
+const allowed89=e=>display61(e.l)+' ≤ '+mysteryAxis89(e)+' ≤ '+display61(e.r);
+function validatePoint89(e,p){
+ let t=independent89(e,p);
+ if(!domain89(e,t))throw Error('Outside the '+(mysteryAxis89(e)==='x'?'domain':'vertical range')+'. Choose '+allowed89(e)+'.');
+ t=Math.max(e.l,Math.min(e.r,t));let q=point89(e,t);
+ if(!q.every(Number.isFinite)||Math.hypot(q[0]-p[0],q[1]-p[1])>0.000005)throw Error('That point is not on this boundary. Check your substitution.');
+ if(!linear76(e)){
+  const required=expected(e).find(r=>samePoint89(r,q));
+  if(!required)throw Error('Use one of the three required x-values shown above.');
+  q=required;
+ }
+ return q;
+}
+function acceptPoint89(e,p){
+ try{const q=validatePoint89(e,p);
+  if(plot.pts.some(r=>samePoint89(r,q)))throw Error('Choose a different point within the interval.');
+  if(plot.pts.length>=(linear76(e)?2:3))throw Error('You have enough points. Click Draw boundary.');
+  plot.pts.push(q);plot.msg='Correct point!';
+ }catch(err){plot.msg=err.message}
+ panel();render();
+}
+function hintSteps89(e,t){
+ const c=e.c,f=display61,d=v=>'('+f(v)+')',s=c.k<0?' − '+f(-c.k):' + '+f(c.k),shift=d(t)+' − '+d(c.h),z=t-c.h;
+ if(c.family==='Vertical')return ['The x-coordinate stays '+f(c.k)+'. You chose y = '+f(t)+'.','The point is (x, y).'];
+ if(c.family==='Horizontal')return ['The y-coordinate stays '+f(c.k)+'. You chose x = '+f(t)+'.','The point is (x, y).'];
+ if(c.family==='Linear')return ['Substitute: y = '+d(c.a)+' · '+d(t)+s,'Multiply first: '+d(c.a)+' · '+d(t)+' = '+f(c.a*t),'Now add or subtract the y-intercept.'];
+ let expr,step;
+ if(c.family==='Quadratic'){expr='('+shift+')²';step='Square '+d(z)+'.'}
+ else if(c.family==='Cubic'){expr='('+shift+')³';step='Cube '+d(z)+'.'}
+ else if(c.family==='Absolute Value'){expr='|'+shift+'|';step='Find the absolute value of '+d(z)+'.'}
+ else {expr=d(c.b)+'^('+shift+')';step='Raise the base '+f(c.b)+' to the power '+f(z)+'.'}
+ return ['Substitute: y = '+d(c.a)+' · '+expr+s,'Inside first: '+shift+' = '+f(z),step+' Then multiply by '+f(c.a)+' and add or subtract k.'];
+}
+function makePointHelper89(ch,e){
+ const vertical=mysteryAxis89(e)==='y',axis=mysteryAxis89(e),other=vertical?'x':'y';
+ const detail=document.createElement('details');detail.className='pointHelper89';
+ const summary=document.createElement('summary');summary.textContent='Need help? Calculate a boundary point';detail.append(summary);
+ const body=document.createElement('div');body.className='helperBody89';detail.append(body);
+ const intro=document.createElement('p');intro.textContent='Choose '+axis+' within '+allowed89(e)+'. Substitute it, then calculate '+other+'. Use a fraction or round to six decimal places if needed.';body.append(intro);
+ const label=document.createElement('label');label.textContent='Choose '+axis+' ';const v=document.createElement('input');v.placeholder=axis+' (number or fraction)';v.inputMode='decimal';label.append(v);body.append(label);
+ const b=document.createElement('button');b.type='button';b.textContent='Show substitution';body.append(b);
+ const steps=document.createElement('div');steps.className='helperSteps89';steps.setAttribute('aria-live','polite');body.append(steps);
+ const ansLabel=document.createElement('label');ansLabel.textContent='Your calculated '+other+' ';const a=document.createElement('input');a.placeholder=other+' (number or fraction)';a.inputMode='decimal';ansLabel.append(a);body.append(ansLabel);
+ const check=document.createElement('button');check.type='button';check.textContent='Check & plot point';body.append(check);
+ const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.className='helperFeedback89';body.append(feedback);
+ function getT(){let t=num(v.value);if(!domain89(e,t))throw Error('Choose '+allowed89(e)+'. Values outside the interval are not allowed.');t=Math.max(e.l,Math.min(e.r,t));
+ if(!linear76(e)&&!expected(e).some(q=>Math.abs(independent89(e,q)-t)<1e-7))throw Error('Choose one of the required x-values above.');return t}
+ b.onclick=()=>{steps.replaceChildren();feedback.textContent='';try{const t=getT();for(const line of hintSteps89(e,t)){const p=document.createElement('p');p.textContent=line;steps.append(p)}a.focus()}catch(err){feedback.textContent=err.message;v.focus()}};
+ v.addEventListener('input',()=>{steps.replaceChildren();feedback.textContent='';a.value=''});
+ check.onclick=()=>{try{const t=getT(),n=num(a.value),q=vertical?[n,t]:[t,n];validatePoint89(e,q);acceptPoint89(e,q)}catch(err){feedback.textContent=err.message}};
+ ch.append(detail);
+}
+// Mystery Mosaic: plot the full function, identify the restriction, solder, then identify the inequality side.
+const previousMysteryPanel91=panel,previousMysteryClick91=plotClick;
+const previousRender91=render,previousPointerDown91=cv.onpointerdown,previousPointerMove91=cv.onpointermove,previousPointerUp91=cv.onpointerup,previousPointerCancel91=cv.onpointercancel;
+let axisDrag91=null, boundaryAnimation91=null;
+const activeMystery91=()=>state?.mode==='Mystery Mosaic'&&current76();
+const currentEdges91=()=>{const p=targets()[state.step];return p?edges(p):[]};
+const pointCount91=2;
+function validFullPoint91(e,p){
+ if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))throw Error('Enter two finite coordinates.');
+ const t=independent89(e,p),q=point89(e,t);
+ if(!q.every(Number.isFinite))throw Error('This function is not defined at that value.');
+ if(Math.abs(q[0]-p[0])>5e-6||Math.abs(q[1]-p[1])>5e-6)throw Error('That point is not on the function. Check your substitution.');
+ return q;
+}
+function correctInterval91(e,marks){
+ if(!Array.isArray(marks)||marks.length!==2||!marks.every(Number.isFinite))return false;
+ const [lo,hi]=[...marks].sort((a,b)=>a-b);
+ return Math.abs(lo-e.l)<=1e-7&&Math.abs(hi-e.r)<=1e-7;
+}
+function expectedShade91(e){return e.c.family==='Vertical'?(e.c.op.startsWith('>')?'right':'left'):(e.c.op.startsWith('>')?'above':'below')}
+function normalizeMystery91(e){
+ if(!['points','domain91','erase91','shade91'].includes(plot.phase))plot.phase='points';
+ if(/^boundary complete[.!]?$/i.test(plot.msg||''))plot.msg='';
+ if(!Array.isArray(plot.pts))plot.pts=[];
+ if(!Array.isArray(plot.marks91))plot.marks91=[];
+ if(!plot.marks91.every(Number.isFinite)||plot.marks91.length>2)plot.marks91=[];
+ // Old saves can resume their current points and keep every already-completed edge.
+ if(plot.phase==='points'||plot.phase==='domain91'){
+  const good=[];
+  for(const q of plot.pts){try{const p=validFullPoint91(e,q);if(!good.some(r=>samePoint89(r,p)))good.push(p)}catch{}}
+  plot.pts=good.slice(0,2);
+  if(plot.phase==='domain91'&&plot.pts.length<2){plot.phase='points';plot.marks91=[];}
+ }
+ if(plot.phase==='erase91'&&(!boundaryAnimation91||boundaryAnimation91.work!==plot)){
+  // An interrupted animation resumes at its completed, already-validated restriction.
+  plot.phase=correctInterval91(e,plot.marks91)?'shade91':'domain91';
+ }
+ if(plot.phase==='shade91'&&!correctInterval91(e,plot.marks91))plot.phase='domain91';
+}
+function saveMystery91(){if(!entering71)store71()}
+function sayMystery91(t,bad=false){plot.msg=t;plot.error91=bad;panel();render();saveMystery91()}
+function recordPoint91(e,p){
+ if(plot.phase!=='points')return;
+ try{
+  const q=validFullPoint91(e,p);
+  if(plot.pts.some(r=>samePoint89(r,q)))throw Error('Choose a different point on the function.');
+  if(plot.pts.length>=2)throw Error('Two points are ready. Click Sketch outline of function.');
+  plot.pts.push(q);sayMystery91(plot.pts.length===2?'Both points are correct. Sketch the full function.':'Correct point! Plot one more.');
+ }catch(err){sayMystery91(err.message,true)}
+}
+function mysteryFit91(e){
+ // Make the actual axis and its endpoints visible, leaving the student's zoom unchanged when possible.
+ const vertical=mysteryAxis89(e)==='y';
+ const pad=Math.max(.4,view.r*.06),axisCenter=vertical?view.y:view.x,other=vertical?view.x:view.y;
+ if(e.l>=axisCenter-view.r+pad&&e.r<=axisCenter+view.r-pad&&Math.abs(other)<view.r-pad)return;
+ const center=(e.l+e.r)/2,r=Math.max(view.r,(e.r-e.l)/2+1,1);
+ if(vertical){view={x:0,y:center,r}}else{view={x:center,y:0,r}}
+}
+function beginSketch91(e){
+ if(plot.phase!=='points'||plot.pts.length!==2)return;
+ try{plot.pts.forEach(q=>validFullPoint91(e,q));if(samePoint89(plot.pts[0],plot.pts[1]))throw Error('Choose two different points.');}
+ catch(err){sayMystery91(err.message,true);return}
+ plot.phase='domain91';plot.marks91=[];mysteryFit91(e);
+ sayMystery91('Full function sketched. Mark the two ends of the given '+(mysteryAxis89(e)==='x'?'domain':'range')+' on the axis.');
+}
+function completeMysteryPane91(){
+ const ps=targets(),p=ps[state.step];if(!p||plot.i<edges(p).length)return;
+ snapshot();state.panes.push(structuredClone(p));const finished=state.panes.at(-1);
+ state.step++;clearPlot();queueSolder50(finished);refresh();
+ if(state.step>=ps.length)showGallery();
+}
+function chooseShade91(e,direction){
+ if(plot.phase!=='shade91')return;
+ if(direction!==expectedShade91(e)){
+  const sign=e.c.op.replace('>=','≥').replace('<=','≤');
+  sayMystery91('Not quite. Read '+(e.c.family==='Vertical'?'x':'y')+' '+sign+' the expression: which side satisfies that comparison?',true);return
+ }
+ plot.done.push(e);plot.i++;plot.pts=[];plot.marks91=[];plot.phase='points';plot.error91=false;
+ plot.msg='Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.';
+ if(plot.i>=currentEdges91().length){completeMysteryPane91();return}
+ panel();render();saveMystery91();
+}
+function markText91(e,marks){
+ if(!marks.length)return 'No interval selected yet.';
+ if(marks.length===1)return 'First endpoint: '+display61(marks[0])+'. Choose the other endpoint.';
+ const [a,b]=[...marks].sort((x,y)=>x-y);
+ return 'Your highlight: '+display61(a)+' ≤ '+mysteryAxis89(e)+' ≤ '+display61(b);
+}
+function setMarks91(e,marks){
+ if(plot.phase!=='domain91')return;
+ if(!marks.every(Number.isFinite))return;
+ plot.marks91=marks.slice(0,2);plot.msg=marks.length===2?'Check the highlighted interval, then erase and solder.':'Select the other endpoint.';plot.error91=false;panel();render();saveMystery91()
+}
+function makePointGuide91(ch,e){
+ const axis=mysteryAxis89(e),other=axis==='x'?'y':'x';
+ const details=document.createElement('details');details.className='pointHelper89';
+ const summary=document.createElement('summary');summary.textContent='Need help? Calculate a point';details.append(summary);
+ const body=document.createElement('div');body.className='helperBody89';details.append(body);
+ const p=document.createElement('p');p.textContent='Choose any '+axis+'-value, even outside the restriction. Substitute it, then find '+other+'.';body.append(p);
+ const input=(name,placeholder)=>{let label=document.createElement('label');label.textContent=name+' = ';let el=document.createElement('input');el.inputMode='decimal';el.placeholder=placeholder;el.setAttribute('aria-label','Helper '+name+' value');label.append(el);body.append(label);return el};
+ const t=input(axis,'Number or fraction');
+ const b=document.createElement('button');b.type='button';b.textContent='Show substitution';body.append(b);
+ const work=document.createElement('div');work.className='helperSteps89';work.setAttribute('aria-live','polite');body.append(work);
+ const a=input(other,'Your calculated value');
+ const check=document.createElement('button');check.type='button';check.textContent='Check & plot point';body.append(check);
+ const note=document.createElement('p');note.className='helperFeedback89';note.setAttribute('role','status');body.append(note);
+ const getT=()=>{const v=num(t.value);if(!point89(e,v).every(Number.isFinite))throw Error('Choose a value where the function is defined.');return v};
+ b.onclick=()=>{work.replaceChildren();note.textContent='';try{for(const line of hintSteps89(e,getT())){const p=document.createElement('p');p.textContent=line;work.append(p)}a.focus()}catch(err){note.textContent=err.message}};
+ t.oninput=()=>{work.replaceChildren();a.value='';note.textContent=''};
+ check.onclick=()=>{try{const v=getT(),n=num(a.value),q=axis==='x'?[v,n]:[n,v];validFullPoint91(e,q);recordPoint91(e,q)}catch(err){note.textContent=err.message}};
+ ch.append(details)
+}
+function shadeOptions91(ch,e,add){
+ const row=document.createElement('div');row.className='shadeChoices91';const vertical=e.c.family==='Vertical';
+ for(const side of vertical?['left','right']:['below','above']){
+  const b=document.createElement('button');b.type='button';b.className='shadeOption91';
+  const cvv=document.createElement('canvas');cvv.width=160;cvv.height=86;cvv.setAttribute('aria-hidden','true');b.append(cvv);
+  const label=document.createElement('strong');label.textContent='Shade '+side;
+  const sign=document.createElement('span');sign.textContent=(vertical?'x':'y')+' '+(side==='below'||side==='left'?'≤':'≥')+' '+(vertical?'constant':'function');if(e.c.op.length===1)sign.textContent=sign.textContent.replace('≤','<').replace('≥','>');b.append(sign,label);
+  const g=cvv.getContext('2d');g.fillStyle='#fffaf0';g.fillRect(0,0,160,86);g.fillStyle='#b7a0d2';g.beginPath();
+  if(vertical){g.rect(side==='left'?0:80,0,80,86)}
+  else{const above=side==='above';g.moveTo(0,above?0:66);g.lineTo(160,above?0:23);g.lineTo(160,above?23:86);g.lineTo(0,above?66:86);g.closePath()}
+  g.fill();g.strokeStyle='#236a8a';g.lineWidth=3;g.beginPath();g.moveTo(vertical?80:0,vertical?0:66);g.lineTo(vertical?80:160,vertical?86:23);if(e.c.op.length===1)g.setLineDash([6,4]);g.stroke();
+  b.onclick=()=>chooseShade91(e,side);row.append(b)
+ }
+ ch.append(row)
+}
+panel=function(){
+ if(state?.mode!=='Mystery Mosaic')return previousMysteryPanel91();
+ const ch=$('challenge'),ps=targets(),p=ps[state.step],list=p?edges(p):[],e=list[plot.i];ch.replaceChildren();
+ const add=(tag,t,cls)=>{const el=document.createElement(tag);el.textContent=t;if(cls)el.className=cls;ch.append(el);return el};
+ function btn(label,fn,disabled=false){let b=add('button',label,'mysteryAction91');b.type='button';b.disabled=disabled;b.onclick=fn;return b}
+ function progress(){const el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(ps.slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+(p?plot.i:0))+' / '+ps.reduce((n,p)=>n+edges(p).length,0);progress20();saveMystery91()}
+ if(!p){add('h3','Mystery revealed: '+state.picture);add('p','Every pane is complete.','pointDone89');btn('View finished artwork',showGallery);progress();return}
+ add('h3','Mystery pane '+(state.step+1)+' of '+ps.length);
+ if(!e){add('h4','All '+list.length+' boundaries completed');add('p','Finish this pane to reveal the glass.','mysteryInstruction91');btn('Finish pane',completeMysteryPane91);progress();return}
+ normalizeMystery91(e);
+ const stage=plot.phase,vertical=mysteryAxis89(e)==='y',axis=mysteryAxis89(e);
+ const stageNo=stage==='points'?1:stage==='domain91'?2:stage==='erase91'?3:4;
+ add('h4','Boundary '+(plot.i+1)+' of '+list.length);
+ add('div','Step '+stageNo+' of 4 · '+['Plot points','Highlight restriction','Erase and solder','Choose shading'][stageNo-1],'mysteryStage91');
+ add('h3',equation61(e.c),'mysteryEquation91');
+ add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
+ if(stage==='points'){
+  add('p','Plot ANY TWO different points on the function.','mysteryInstruction91');
+  add('p','Points may be outside the restriction. You will highlight the correct '+(vertical?'range':'domain')+' in the next step.','mysterySupport91');
+  add('strong',plot.pts.length+' / 2 points plotted on Boundary '+(plot.i+1),'pointCount91');
+  for(const q of plot.pts)add('p','✓ ('+q.map(display61).join(', ')+')','pointDone89');
+  if(plot.pts.length<2){
+   const entry=document.createElement('div');entry.className='pointEntry89';const fields=['x','y'].map(k=>{const l=document.createElement('label');l.textContent=k+' = ';const el=document.createElement('input');el.inputMode='decimal';el.placeholder=k;el.setAttribute('aria-label',k+' coordinate');l.append(el);entry.append(l);return el});ch.append(entry);
+   btn('Plot point',()=>{try{recordPoint91(e,fields.map(i=>num(i.value)))}catch(err){sayMystery91(err.message,true)}});
+   makePointGuide91(ch,e)
+  }
+  btn('Sketch outline of function',()=>beginSketch91(e),plot.pts.length!==2);
+ }else if(stage==='domain91'){
+  add('p','Highlight the '+(vertical?'range along the y-axis':'domain along the x-axis')+'.','mysteryInstruction91');
+  add('p','Drag between the two endpoints on the axis, or tap the endpoints one at a time.','mysterySupport91');
+  add('p',markText91(e,plot.marks91),'highlightRead91');
+  const detail=document.createElement('details');detail.className='pointHelper89';const summary=document.createElement('summary');summary.textContent='Enter exact endpoints instead';detail.append(summary);
+  const inputs=document.createElement('div');inputs.className='pointEntry89';
+  const fields=['Minimum '+axis,'Maximum '+axis].map((name,i)=>{const l=document.createElement('label');l.textContent=name;const el=document.createElement('input');el.inputMode='decimal';el.placeholder=axis;el.setAttribute('aria-label',name+' highlight endpoint');if(plot.marks91[i]!==undefined)el.value=display61(plot.marks91[i]);l.append(el);inputs.append(l);return el});
+  detail.append(inputs);const apply=document.createElement('button');apply.type='button';apply.textContent='Highlight interval';apply.onclick=()=>{try{setMarks91(e,fields.map(el=>num(el.value)))}catch(err){sayMystery91(err.message,true)}};detail.append(apply);ch.append(detail);
+  const tools=document.createElement('div');tools.className='intervalTools91';ch.append(tools);
+  for(const [text,fn] of [['Clear highlight',()=>setMarks91(e,[])],['Fit axis',()=>{view={...view};mysteryFit91(e);render();saveMystery91()}]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;tools.append(b)}
+  btn('Erase and solder',()=>startErase91(e),plot.marks91.length!==2);
+ }else if(stage==='erase91'){
+  add('p','Erasing outside the restriction, then soldering the correct edge…','mysteryInstruction91');
+ }else{
+  add('p',vertical?'Which side should be shaded — left or right?':'Which side should be shaded — above or below?','mysteryInstruction91');
+  add('p','Use the inequality sign to decide.','mysterySupport91');
+  shadeOptions91(ch,e,add)
+ }
+ const msg=plot.msg||((plot.i>0&&stage==='points')?'Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.':'');
+ if(msg){const note=add('p',msg,plot.error91?'pointError89':'pointActive90');note.setAttribute('role','status')}
+ progress()
+};
+plotClick=function(x,y,tol){
+ const e=activeMystery91();if(!e){if(state?.mode==='Mystery Mosaic')return;return previousMysteryClick91(x,y,tol);}
+ if(plot.phase!=='points')return;
+ if(plot.pts.length===2){sayMystery91('Click Sketch outline of function to continue.');return}
+ const t=independent89(e,[x,y]),eps=Math.min(Math.max(tol||0,.00001),.35);
+ // Snap graph clicks to common grid coordinates and exact sample points; typed entry accepts any valid point.
+ const candidates=[Math.round(t),Math.round(t*2)/2,...expected(e).map(q=>independent89(e,q))].map(v=>point89(e,v));
+ const q=candidates.filter(p=>p.every(Number.isFinite)&&Math.hypot(p[0]-x,p[1]-y)<=eps).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
+ if(q){recordPoint91(e,q);return}
+ const fallback=point89(e,Number(t.toFixed(3)));
+ if(fallback.every(Number.isFinite)&&Math.hypot(fallback[0]-x,fallback[1]-y)<=Math.min(eps,.10))recordPoint91(e,fallback);else sayMystery91('Choose a point on the function. For an exact fraction or decimal, enter the coordinates.',true)
+};
+// World-to-canvas paths, including vertical lines and nonlinear functions.
+function graphXY91(q){const scale=400/view.r;return [400+(q[0]-view.x)*scale,400-(q[1]-view.y)*scale]}
+function viewInterval91(e){const c=mysteryAxis89(e)==='x'?view.x:view.y;return [c-view.r,c+view.r]}
+function curve91(g,e,l,r,color,width,dashes=[],glow=0){
+ if(!Number.isFinite(l)||!Number.isFinite(r)||r<=l)return;
+ const [min,max]=viewInterval91(e);l=Math.max(l,min);r=Math.min(r,max);if(r<=l)return;
+ g.save();g.beginPath();g.rect(0,0,800,800);g.clip();g.beginPath();
+ const n=linear76(e)?1:Math.max(80,Math.ceil((r-l)/(2*view.r)*420));let started=false;
+ for(let i=0;i<=n;i++){const xy=graphXY91(point89(e,l+(r-l)*i/n));if(!xy.every(Number.isFinite)){started=false;continue}const q=xy.map(v=>Math.max(-12000,Math.min(12800,v)));if(started)g.lineTo(...q);else{g.moveTo(...q);started=true}}
+ g.lineWidth=width;g.strokeStyle=color;g.lineJoin='round';g.lineCap='round';g.setLineDash(dashes);g.shadowColor=color;g.shadowBlur=glow;g.stroke();g.restore()
+}
+function outline91(g,e,l,r){curve91(g,e,l,r,'#7845a0',3,[7,6])}
+function solderEdge91(g,e,l,r){
+ const strict=e.c.op.length===1,dash=strict?[7,5]:[];
+ curve91(g,e,l,r,'#424950',6,dash);curve91(g,e,l,r,'#d3d7dd',3,dash);curve91(g,e,l,r,'#fff5df',1,dash)
+}
+function axisSelection91(g,e,marks){
+ if(!marks.length)return;
+ const vertical=mysteryAxis89(e)==='y',xy=t=>graphXY91(vertical?[0,t]:[t,0]);
+ g.save();g.setLineDash([]);g.lineCap='round';g.lineJoin='round';
+ if(marks.length===2){g.beginPath();g.moveTo(...xy(marks[0]));g.lineTo(...xy(marks[1]));g.strokeStyle='#e7a72f';g.globalAlpha=.66;g.lineWidth=16;g.stroke();g.globalAlpha=1;g.strokeStyle='#a75d12';g.lineWidth=2;g.stroke()}
+ for(const t of marks){const [x,y]=xy(t);if(x<0||x>800||y<0||y>800)continue;g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fillStyle='#d77e19';g.fill();g.strokeStyle='#fff5dc';g.lineWidth=2;g.stroke();g.font='bold 16px system-ui';g.fillStyle='#804508';g.textAlign=vertical?'left':'center';g.textBaseline='middle';const label=display61(t);const tx=vertical?Math.min(760,x+13):Math.max(25,Math.min(775,x)),ty=vertical?y:Math.max(12,y-23);g.lineWidth=4;g.strokeStyle='#fff9ee';g.strokeText(label,tx,ty);g.fillText(label,tx,ty)}
+ g.restore()
+}
+render=function(g=ctx,clean=false){
+ previousRender91(g,clean);
+ if(clean||g!==ctx)return;
+ const e=activeMystery91();if(!e)return;
+ if(plot.phase==='domain91'){const [l,r]=viewInterval91(e);outline91(g,e,l,r);axisSelection91(g,e,axisDrag91?.moved?[axisDrag91.start,axisDrag91.end]:plot.marks91||[])}
+ else if(plot.phase==='shade91')solderEdge91(g,e,e.l,e.r)
+};
+function pointerWorld91(ev){
+ const r=cv.getBoundingClientRect(),style=getComputedStyle(cv),px=k=>parseFloat(style[k])||0;
+ const sx=r.width/cv.offsetWidth||1,sy=r.height/cv.offsetHeight||1;
+ const l=(px('borderLeftWidth')+px('paddingLeft'))*sx,t=(px('borderTopWidth')+px('paddingTop'))*sy;
+ const w=r.width-l-(px('borderRightWidth')+px('paddingRight'))*sx,h=r.height-t-(px('borderBottomWidth')+px('paddingBottom'))*sy;
+ return [view.x+((ev.clientX-r.left-l)/w-.5)*2*view.r,view.y-((ev.clientY-r.top-t)/h-.5)*2*view.r]
+}
+function snapAxis91(e,t){
+ const candidates=[Math.round(t),Math.round(t*2)/2,e.l,e.r],near=Math.min(.20,Math.max(.015,view.r*.02));
+ const closest=candidates.reduce((a,b)=>Math.abs(a-t)<=Math.abs(b-t)?a:b);
+ return Math.abs(closest-t)<=near?closest:Number(t.toFixed(2))
+}
+function domainPointer91(){return activeMystery91()&&plot.phase==='domain91'&&!$('pan').checked&&$('recolorToggle72')?.getAttribute('aria-pressed')!=='true'}
+cv.onpointerdown=function(ev){
+ if(!domainPointer91()){
+  if(activeMystery91()&&plot.phase==='points'&&!$('pan').checked&&$('recolorToggle72')?.getAttribute('aria-pressed')!=='true'){const [x,y]=pointerWorld91(ev);return plotClick(x,y,view.r*.035)}
+  return previousPointerDown91.call(this,ev);
+ }
+ const e=activeMystery91(),p=pointerWorld91(ev),vertical=mysteryAxis89(e)==='y';
+ if(Math.abs(p[vertical?0:1])>view.r*.065){sayMystery91('Start your highlight on the '+mysteryAxis89(e)+'-axis, not on the curve.',true);return}
+ const start=snapAxis91(e,independent89(e,p));axisDrag91={id:ev.pointerId,work:plot,start,end:start,moved:false,cx:ev.clientX,cy:ev.clientY};ev.preventDefault();try{cv.setPointerCapture(ev.pointerId)}catch{}render()
+};
+cv.onpointermove=function(ev){
+ if(!axisDrag91||axisDrag91.id!==ev.pointerId)return previousPointerMove91.call(this,ev);
+ if(axisDrag91.work!==plot||!domainPointer91()){axisDrag91=null;return}
+ if(Math.hypot(ev.clientX-axisDrag91.cx,ev.clientY-axisDrag91.cy)>5)axisDrag91.moved=true;
+ const e=activeMystery91();axisDrag91.end=snapAxis91(e,independent89(e,pointerWorld91(ev)));render()
+};
+cv.onpointerup=function(ev){
+ if(!axisDrag91||axisDrag91.id!==ev.pointerId)return previousPointerUp91.call(this,ev);
+ const a=axisDrag91;axisDrag91=null;try{cv.releasePointerCapture(ev.pointerId)}catch{}
+ const e=activeMystery91();if(a.work!==plot||!e||plot.phase!=='domain91')return;
+ const end=snapAxis91(e,independent89(e,pointerWorld91(ev)));
+ if(a.moved||Math.hypot(ev.clientX-a.cx,ev.clientY-a.cy)>5){setMarks91(e,[a.start,end]);return}
+ const marks=plot.marks91||[];setMarks91(e,marks.length===1?[marks[0],a.start]:[a.start])
+};
+cv.onpointercancel=function(ev){if(axisDrag91){axisDrag91=null;render()}return previousPointerCancel91.call(this,ev)};
+function placeAnimation91(overlay){
+ const r=cv.getBoundingClientRect(),s=getComputedStyle(cv),px=k=>parseFloat(s[k])||0,sx=r.width/cv.offsetWidth||1,sy=r.height/cv.offsetHeight||1,l=px('borderLeftWidth')+px('paddingLeft'),rr=px('borderRightWidth')+px('paddingRight'),t=px('borderTopWidth')+px('paddingTop'),b=px('borderBottomWidth')+px('paddingBottom');
+ Object.assign(overlay.style,{left:(r.left+l*sx)+'px',top:(r.top+t*sy)+'px',width:(r.width-(l+rr)*sx)+'px',height:(r.height-(t+b)*sy)+'px'})
+}
+function eraserIcon91(g,q){
+ const [x,y]=graphXY91(q);if(!Number.isFinite(x+y)||x<0||x>800||y<0||y>800)return;
+ g.save();g.translate(x,y);g.rotate(-.5);g.shadowBlur=6;g.shadowColor='#5a394370';g.fillStyle='#bd5d7a';g.fillRect(-18,-11,36,22);g.fillStyle='#f6dcc8';g.fillRect(4,-11,14,22);g.strokeStyle='#713c51';g.lineWidth=1.5;g.strokeRect(-18,-11,36,22);g.restore()
+}
+function iron91(g,q,t){
+ const [x,y]=graphXY91(q);if(!Number.isFinite(x+y)||x<0||x>800||y<0||y>800)return;
+ g.save();g.translate(x,y);g.rotate(-.85);g.fillStyle='#4b3b43';g.fillRect(12,-5,40,10);g.fillStyle='#bfc3c5';g.fillRect(0,-2,15,4);g.shadowColor='#ffc451';g.shadowBlur=15;g.fillStyle='#fff2b6';g.beginPath();g.arc(0,0,4,0,Math.PI*2);g.fill();g.restore();
+ g.save();for(let i=0;i<7;i++){const phase=(t*12+i*.18)%1,angle=i*2.4;g.globalAlpha=(1-phase)*.9;g.fillStyle=i%2?'#ffb64a':'#fff6d4';g.beginPath();g.arc(x+Math.cos(angle)*phase*25,y+Math.sin(angle)*phase*25,1+2*(1-phase),0,Math.PI*2);g.fill()}g.restore()
+}
+function startErase91(e){
+ if(plot.phase!=='domain91'||boundaryAnimation91)return;
+ if(!correctInterval91(e,plot.marks91)){sayMystery91('That highlighted interval does not match '+allowed89(e)+'. Adjust both endpoints and try again.',true);return}
+ plot.marks91=[e.l,e.r];plot.pts=[];plot.phase='erase91';plot.msg='Correct restriction!';plot.error91=false;
+ const overlay=document.createElement('canvas');overlay.width=overlay.height=800;overlay.setAttribute('aria-hidden','true');overlay.style.cssText='position:fixed;pointer-events:none;z-index:900;margin:0;padding:0;border:0;background:transparent;';document.body.append(overlay);
+ const owner=state,work=plot,index=plot.i,step=state.step,g=overlay.getContext('2d'),start=performance.now(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,duration=reduced?150:1850;
+ const job={owner,work,overlay};boundaryAnimation91=job;panel();render();saveMystery91();
+ function finish(show){
+  overlay.remove();if(boundaryAnimation91===job)boundaryAnimation91=null;
+  if(state===owner&&plot===work&&state.step===step&&plot.i===index&&plot.phase==='erase91'){plot.phase='shade91';plot.msg='Correct domain! The restricted edge is soldered.';if(mysteryAxis89(e)==='y')plot.msg='Correct range! The restricted edge is soldered.';plot.error91=false;if(show){panel();render()}saveMystery91()}
+ }
+ function frame(now){
+  if(boundaryAnimation91!==job||state!==owner||plot!==work||state.step!==step||plot.i!==index||$('studio').style.display!=='block'||!cv.getClientRects().length){finish(false);return}
+  placeAnimation91(overlay);g.clearRect(0,0,800,800);const t=Math.min(1,(now-start)/duration),[vl,vr]=viewInterval91(e);
+  if(t<.48){
+   const f=t/.48;const l=Math.min(e.l,vl)+(e.l-Math.min(e.l,vl))*f,r=Math.max(e.r,vr)-(Math.max(e.r,vr)-e.r)*f;
+   outline91(g,e,l,r);if(!reduced){if(vl<e.l)eraserIcon91(g,point89(e,l));if(vr>e.r)eraserIcon91(g,point89(e,r))}
+  }else{
+   const f=(t-.48)/.52,tip=e.l+(e.r-e.l)*f;outline91(g,e,tip,e.r);solderEdge91(g,e,e.l,tip);if(!reduced)iron91(g,point89(e,tip),f)
+  }
+  if(t<1)requestAnimationFrame(frame);else finish(true)
+ }
+ requestAnimationFrame(frame)
+}
+// Old tutorial pages would otherwise describe the discarded endpoint-only workflow.
+lessons['Mystery Mosaic']=[
+ ['Welcome to Mystery Mosaic','Reveal a secret stained-glass picture by building each boundary. You are given the inequalities.'],
+ ['1. Plot two points','Plot any two different points on the function, even outside the restriction. Click the graph or enter exact coordinates.'],
+ ['2. Sketch the outline','Click Sketch outline of function. The full function appears as a dotted purple curve or line.'],
+ ['3. Highlight the restriction','Drag or tap the two endpoints along the x-axis. For a vertical line, highlight along the y-axis instead. Click Erase and solder.'],
+ ['4. Choose the shading','Use the inequality sign to select above or below, or left or right for vertical boundaries. A correct choice completes the edge.'],
+ ['5. Reveal the pane','The finished pane becomes colored glass after all of its boundaries are complete. Save JSON whenever you need to stop.']
+];
+
+</script>
+
+<style>
+#studio #challenge .mysteryInstruction91{font-size:clamp(19px,1.5vw,23px)!important;line-height:1.3;font-weight:850!important;color:#243b48;margin:11px 0 6px;letter-spacing:-.015em}
+#studio #challenge .mysterySupport91{font-size:15px;line-height:1.45;margin:5px 0 10px}
+#studio #challenge .mysteryStage91{color:#275d73;font-weight:780;font-size:13px;padding:5px 0;border-bottom:1px solid #b8c4c5}
+#studio #challenge .mysteryEquation91{font-size:clamp(22px,2vw,29px);line-height:1.25;margin:12px 0 8px;color:#25333b;overflow-wrap:anywhere}
+#studio #challenge .mysteryDomain89{font-size:17px}
+#studio #challenge .pointCount91{display:block;margin:8px 0;color:#304c59;font-size:15px}
+#studio #challenge .mysteryAction91{display:block;width:100%;min-height:40px;text-align:center;margin:7px 0;font-size:14px;font-weight:750}
+#studio #challenge .mysteryAction91:disabled{opacity:.55;cursor:not-allowed}
+#studio #challenge .highlightRead91{color:#8c510e;background:#fff1cd;border:1px solid #d19a4e;border-radius:6px;padding:8px;font-weight:700}
+#studio #challenge .intervalTools91{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+#studio #challenge .intervalTools91 button{flex:1 1 90px}
+#studio #challenge .shadeChoices91{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#studio #challenge .shadeOption91{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;background:#fffaf1!important;color:#362f3d!important;border:2px solid #795169;border-radius:7px;padding:6px;font-size:13px;white-space:normal}
+#studio #challenge .shadeOption91 canvas{width:100%;height:auto;aspect-ratio:160/86;outline:0;pointer-events:none;display:block}
+#studio #challenge .shadeOption91 strong{font-size:15px}
+#studio #challenge .shadeOption91 span{font-size:12px}
+#studio #challenge .shadeOption91:hover,#studio #challenge .shadeOption91:focus-visible{background:#f0e6f7!important;border-color:#176d94}
+</style>
