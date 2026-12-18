@@ -765,7 +765,7 @@ const mysteryNames61=new Set(["Mimic Mug", "Flowerpot Mimic", "Gift Box Mimic", 
 mysteryOptions22=function(){let f=[...document.querySelectorAll('.family:checked')].map(e=>e.value);return [...mysteryNames61].map(n=>[n,[...new Set(registry54[n].flatMap(p=>p.cs.map(c=>c.family)).filter(x=>F.includes(x)))]]).filter(d=>d[1].every(x=>f.includes(x)))};
 function nice61(n){return Number.isFinite(n)&&Math.abs(n*2-Math.round(n*2))<1e-8}
 function display61(n){return fmt56(n)}
-function equation61(c){let f=display61,shift=c.h<0?'(x + '+f(-c.h)+')':'(x − '+f(c.h)+')',k=c.k<0?' − '+f(-c.k):' + '+f(c.k),a=f(c.a);let rhs=c.family==='Linear'?a+'x'+k:c.family==='Quadratic'?a+shift+'²'+k:c.family==='Cubic'?a+shift+'³'+k:c.family==='Absolute Value'?a+'|'+shift+'|'+k:c.family==='Exponential'?a+' · ('+f(c.b)+')^'+shift+k:f(c.k);return (c.family==='Vertical'?'x':'y')+' '+(c.op==='>='?'≥':c.op==='<='?'≤':c.op)+' '+rhs}
+function equation61(c){let f=display61,op=c.op==='>='?'≥':c.op==='<='?'≤':c.op;if(c.family==='Vertical'||c.family==='Horizontal')return (c.family==='Vertical'?'x':'y')+' '+op+' '+f(c.k);let shift=c.h<0?'(x + '+f(-c.h)+')':'(x − '+f(c.h)+')',k=c.k<0?' − '+f(-c.k):' + '+f(c.k),a=f(c.a);let rhs=c.family==='Linear'?a+'x'+k:c.family==='Quadratic'?a+shift+'²'+k:c.family==='Cubic'?a+shift+'³'+k:c.family==='Absolute Value'?a+'|'+shift+'|'+k:c.family==='Exponential'?a+' · ('+f(c.b)+')^'+shift+k:f(c.k);return 'y '+op+' '+rhs}
 panel=function(){let ch=$('challenge'),p=targets()[state.step];ch.replaceChildren();function add(tag,t){let el=document.createElement(tag);el.textContent=t;ch.append(el);return el}add('h3',p?'Mystery pane '+(state.step+1)+' of '+targets().length:'Revealed: '+state.picture);if(!p)return;let e=edges(p)[plot.i];add('p',p.cs.map(equation61).join(' ; ')+' ; '+display61(p.xmin)+' ≤ x ≤ '+display61(p.xmax));if(!e){add('strong','Click inside the common solution region to shade it.');add('p',plot.msg);return}add('h4','Boundary '+(plot.i+1)+' of '+edges(p).length);add('p',equation61(e.c).replace(/[≥≤]/,'=')+' | '+display61(e.l)+' ≤ '+(e.c.family==='Vertical'?'y':'x')+' ≤ '+display61(e.r));add('p','Calculate the missing coordinate. For awkward coordinates, use the provided point to plot precisely.');let vertical=e.c.family==='Vertical';let autoDomain=0;for(let q of expected(e)){let endpoint=vertical?e.c.k:q[0];if(Math.abs(endpoint-Math.round(endpoint))>1e-8&&(vertical||Math.abs(q[0]-e.l)<1e-8||Math.abs(q[0]-e.r)<1e-8)){autoDomain++;if(!plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]))plot.pts.push(q);}}if(autoDomain)add('p','Non-integer domain endpoints are plotted automatically.').className='mathHint75';for(let q of expected(e)){let row=document.createElement('div');row.style.cssText='padding:8px;margin:6px 0;border:1px solid #bba9a0;border-radius:6px';ch.append(row);let done=plot.pts.some(a=>a[0]===q[0]&&a[1]===q[1]),given=q[vertical?1:0],answer=q[vertical?0:1],assist=!nice61(answer)||!nice61(given);let label=document.createElement('div');label.textContent=done?'✓ ('+q.map(display61).join(', ')+')':assist?'Provided point: ('+q.map(display61).join(', ')+')':(vertical?'y = ':'x = ')+display61(given);if(assist&&!done)label.className='mathHint75';row.append(label);if(done){row.style.borderColor='#26834b';continue}let b=document.createElement('button');b.textContent=assist?'Plot provided point':'Check & plot';let input=document.createElement('input');if(!assist){input.placeholder=vertical?'Find x':'Find y';row.append(input)}row.append(b);b.onclick=()=>{let v;try{v=assist?answer:num(input.value);if(!assist&&!input.value.trim())throw Error('Enter a value');if(Math.abs(v-answer)>1e-6)throw Error('Check your substitution');plotClick(q[0],q[1],1e-8)}catch(err){input.style.outline='2px solid #bd3847';label.textContent='✕ '+err.message+' • '+(vertical?'y = ':'x = ')+display61(given)}}}if(plot.pts.length===expected(e).length){let b=add('button','Draw boundary');b.onclick=()=>{plot.done.push(e);plot.i++;plot.pts=[];plot.msg='';panel();render()}}add('p',plot.msg);let el=$('workProgress16');if(el)el.textContent='Boundaries soldered: '+(targets().slice(0,state.step).reduce((n,p)=>n+edges(p).length,0)+plot.i)+' / '+targets().reduce((n,p)=>n+edges(p).length,0)};
 </script>
 <script>for(const n of ["Sea Glass Swell", "Rolling Tide", "The Breaker", "Moonlit Bay", "Sunset Surf", "Knight Bust"]){const ps=registry54[n],f=[...new Set(ps.flatMap(p=>p.cs.map(c=>c.family)).filter(x=>F.includes(x)))];for(const list of [designs,cute])if(!list.some(d=>d[0]===n))list.push([n,f]);counts16.set(n,ps.reduce((a,p)=>a+traceEdges(p).length,0));mysteryNames61.add(n)}choices();</script><script>
@@ -1510,10 +1510,30 @@ function beginSketch91(e){
  plot.phase='domain91';plot.marks91=[];mysteryFit91(e);
  sayMystery91('Full function sketched. Mark the two ends of the given '+(mysteryAxis89(e)==='x'?'domain':'range')+' on the axis.');
 }
+// A transient, non-blocking handoff is only set after a successful boundary or pane.
+let mysteryHandoff94=null;
+function setMysteryHandoff94(title,next){
+ mysteryHandoff94={owner:state,work:plot,step:state.step,index:plot.i,title,next,shown:false};
+}
+function mystHandoff94(ch){
+ const handoff=mysteryHandoff94;
+ if(!handoff||handoff.owner!==state||handoff.work!==plot||handoff.step!==state.step||handoff.index!==plot.i||plot.phase!=='points'||plot.pts.length!==0)return false;
+ const fresh=!handoff.shown;handoff.shown=true;
+ const banner=document.createElement('div');banner.className='boundaryHandoff94'+(fresh?' boundaryHandoffFresh94':'');banner.setAttribute('role','status');
+ const check=document.createElement('span');check.className='boundaryCheck94';check.textContent='✓';check.setAttribute('aria-hidden','true');
+ const copy=document.createElement('div');copy.className='boundaryCopy94';
+ const headline=document.createElement('strong');headline.textContent=handoff.title;
+ const next=document.createElement('span');next.textContent=handoff.next;
+ copy.append(headline,next);banner.append(check,copy);ch.append(banner);
+ return true;
+}
 function completeMysteryPane91(){
  const ps=targets(),p=ps[state.step];if(!p||plot.i<edges(p).length)return;
+ const completedPane=state.step+1;
  snapshot();state.panes.push(structuredClone(p));const finished=state.panes.at(-1);
- state.step++;clearPlot();queueSolder50(finished);refresh();
+ state.step++;clearPlot();mysteryHandoff94=null;
+ if(state.step<ps.length)setMysteryHandoff94('Pane '+completedPane+' complete!','Next: Pane '+(state.step+1)+' · Boundary 1 of '+edges(ps[state.step]).length);
+ queueSolder50(finished);refresh();
  if(state.step>=ps.length)showGallery();
 }
 function chooseShade91(e,direction){
@@ -1524,7 +1544,9 @@ function chooseShade91(e,direction){
  }
  plot.done.push(e);plot.i++;plot.pts=[];plot.marks91=[];plot.phase='points';plot.error91=false;
  plot.msg='Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.';
- if(plot.i>=currentEdges91().length){completeMysteryPane91();return}
+ const boundaryTotal=currentEdges91().length;
+ if(plot.i>=boundaryTotal){completeMysteryPane91();return}
+ setMysteryHandoff94('Boundary '+plot.i+' complete!','Now starting Boundary '+(plot.i+1)+' of '+boundaryTotal+' →');
  panel();render();saveMystery91();
 }
 function markText91(e,marks){
@@ -1584,6 +1606,7 @@ panel=function(){
  normalizeMystery91(e);
  const stage=plot.phase,vertical=mysteryAxis89(e)==='y',axis=mysteryAxis89(e);
  const stageNo=stage==='points'?1:stage==='domain91'?2:stage==='erase91'?3:4;
+ const handoffVisible=mystHandoff94(ch);
  add('h4','Boundary '+(plot.i+1)+' of '+list.length);
  add('div','Step '+stageNo+' of 4 · '+['Plot points','Highlight restriction','Erase and solder','Choose shading'][stageNo-1],'mysteryStage91');
  add('h3',equation61(e.c),'mysteryEquation91');
@@ -1596,7 +1619,9 @@ panel=function(){
   btn('Sketch outline of function',()=>beginSketch91(e),plot.pts.length!==2);
  }else if(stage==='domain91'){
   add('p','Highlight the '+(vertical?'range along the y-axis':'domain along the x-axis')+'.','mysteryInstruction91');
-  add('p','Drag between the two endpoints on the axis, or tap the endpoints one at a time.','mysterySupport91');
+  const axisInstruction=add('p','','mysterySupport91');
+  const axisEmphasis=document.createElement('strong');axisEmphasis.textContent='on the axis,';
+  axisInstruction.append('Drag between the two endpoints ',axisEmphasis,' or tap the endpoints one at a time.');
   add('p',markText91(e,plot.marks91),'highlightRead91');
   const readyToSolder=plot.marks91.length===2;
   const solderButton=btn('',()=>startErase91(e),!readyToSolder);
@@ -1620,7 +1645,7 @@ panel=function(){
   shadeOptions91(ch,e,add)
  }
  const msg=plot.msg||((plot.i>0&&stage==='points')?'Boundary '+plot.i+' complete. Now working on Boundary '+(plot.i+1)+'.':'');
- if(msg){const note=add('p',msg,plot.error91?'pointError89':'pointActive90');note.setAttribute('role','status')}
+ if(msg&&(!handoffVisible||plot.error91||!/^Boundary \d+ complete\./.test(msg))){const note=add('p',msg,plot.error91?'pointError89':'pointActive90');note.setAttribute('role','status')}
  progress()
 };
 plotClick=function(x,y,tol){
@@ -1789,4 +1814,33 @@ lessons['Mystery Mosaic']=[
 #studio #challenge button.solderNext92:disabled .solderArrow92{visibility:hidden}
 #studio #challenge .intervalTools91 button{min-height:34px;background:#fff9ef!important;color:#64465b!important;border:1px solid #b5a293;font-size:13px;font-weight:650}
 #studio #challenge .intervalTools91 button:hover,#studio #challenge .intervalTools91 button:focus-visible{background:#f5e6df!important;border-color:#90607a}
+
+#studio #challenge .boundaryHandoff94{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;gap:11px;align-items:center;
+ padding:10px 11px;margin:12px 0 14px;background:linear-gradient(120deg,#e7f3e4,#f7edcc);
+ border:2px solid #5e8e67;border-radius:10px;color:#234a34;
+ box-shadow:0 2px 6px #355b4221;min-width:0;
+}
+#studio #challenge .boundaryCheck94{
+ display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;
+ background:#287747;color:#fff;font-size:26px;line-height:1;font-weight:900;
+ box-shadow:0 0 0 3px #b8d7aa;
+}
+#studio #challenge .boundaryCopy94{min-width:0;position:relative;z-index:1;line-height:1.25}
+#studio #challenge .boundaryCopy94 strong{display:block;font-size:clamp(17px,1.7vw,20px);font-weight:850;color:#245a36}
+#studio #challenge .boundaryCopy94 span{display:block;margin-top:5px;color:#294c5b;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+#studio #challenge .boundaryHandoffFresh94{animation:handoffArrive94 .45s cubic-bezier(.2,.8,.25,1) both}
+#studio #challenge .boundaryHandoffFresh94 .boundaryCheck94{animation:handoffCheck94 .65s cubic-bezier(.2,.8,.25,1.15) both}
+#studio #challenge .boundaryHandoffFresh94::after{
+ content:'';position:absolute;inset:-15px auto -15px -40%;width:30%;pointer-events:none;
+ background:linear-gradient(95deg,transparent,#fff9d8ca,transparent);
+ transform:skewX(-18deg);z-index:2;animation:handoffShimmer94 1.05s .3s ease-out both;
+}
+@keyframes handoffArrive94{from{opacity:.35;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes handoffCheck94{0%{transform:scale(.55)}45%{transform:scale(1.16)}75%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes handoffShimmer94{0%{left:-40%;opacity:.85}100%{left:125%;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ #studio #challenge .boundaryHandoffFresh94,#studio #challenge .boundaryHandoffFresh94 .boundaryCheck94{animation:none}
+ #studio #challenge .boundaryHandoffFresh94::after{display:none;animation:none}
+}
 </style>
