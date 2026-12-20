@@ -1499,8 +1499,11 @@ function recordPoint91(e,p){
  }catch(err){sayMystery91(err.message,true)}
 }
 // The two-point confirmation is shown once, at the moment the second point is accepted.
-function addFocusSparkles98(host,tone='gold',perimeter=false,preserveContents=false){
- host.classList.add('focusSpark98',tone==='berry'?'focusBerry102':tone==='blue'?'focusBlue98':'focusGold98');
+// A colored glass light fans across the focused control, then rests.
+function addFocusRays109(host,tone='gold',perimeter=false,preserveContents=false){
+ if(host.querySelector('.focusRayField109'))return;
+ const toneClass={berry:'focusBerry102',blue:'focusBlue98',gold:'focusGold98',red:'focusRed109',green:'focusGreen109'}[tone]||'focusGold98';
+ host.classList.add('focusLight109',toneClass);
  if(perimeter){
   host.classList.add('equationHalo99');
   if(!preserveContents){
@@ -1508,16 +1511,8 @@ function addFocusSparkles98(host,tone='gold',perimeter=false,preserveContents=fa
    host.replaceChildren(mathText);
   }
  }
- const field=document.createElement('span');field.className='focusSparkleField98';field.setAttribute('aria-hidden','true');
- // Different star sizes and independent lifecycles follow the rim, leaving the math clear.
- const stars=perimeter?
- [[4,9,24,0.18,2.6],[16,6,14,0.9,2.2],[31,5,20,1.7,2.8],[46,4,15,0.4,2.3],[61,7,26,1.1,2.7],[78,5,16,1.9,2.4],[93,8,25,.65,2.8],[96,25,18,1.4,2.2],[96,63,24,.25,2.6],[92,94,26,1.6,2.7],[79,93,17,.8,2.4],[62,95,22,.05,2.6],[46,95,15,1.3,2.1],[29,94,25,.35,2.8],[14,92,17,1.8,2.4],[4,91,26,1.0,2.6],[4,68,17,.15,2.2],[4,34,21,1.45,2.7]]:
- [[13,75,10,0.3,2.5],[36,61,6,1.1,2.1],[57,78,13,1.7,2.9],[82,65,6,0.7,2.4],[22,40,7,1.9,2.7],[51,43,16,0.1,2.8],[83,35,9,1.4,2.4],[38,18,6,0.45,2.1],[65,16,11,2.0,2.6],[92,12,5,0.9,2.2],[13,13,5,1.5,3.0],[70,55,5,0.9,2.3]];
- for(const [x,y,size,delay,duration] of stars){
-  const star=document.createElement('span');star.className='focusStar98';
-  star.style.cssText='--x:'+x+'%;--y:'+y+'%;--size:'+size+'px;--delay:-'+delay+'s;--duration:'+duration+'s;';
-  field.append(star);
- }
+ const field=document.createElement('span');field.className='focusRayField109';field.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++){const ray=document.createElement('span');ray.className='glassRay109 ray'+i;field.append(ray);}
  host.append(field);
 }
 function showSketchPrompt95(e){
@@ -1613,7 +1608,7 @@ function mystHandoff94(host){
  const copy=document.createElement('div');copy.className='boundaryCopy94';
  const headline=document.createElement('strong');headline.textContent=handoff.title;
  const next=document.createElement('span');next.textContent=handoff.next;
- copy.append(headline,next);banner.append(check,copy);addFocusSparkles98(banner,'gold');host.append(banner);
+ copy.append(headline,next);banner.append(check,copy);addFocusRays109(banner,'green',false,true);host.append(banner);
  return true;
 }
 // Use the existing graph-side progress strip, not the math instruction panel.
@@ -1641,7 +1636,7 @@ function showGraphHint103(host,text){
  const copy=document.createElement('div');copy.className='graphHintCopy103';
  const title=document.createElement('strong');title.className='graphHintTitle103';title.textContent='Try again!';
  const message=document.createElement('span');message.className='graphHintMessage103';message.textContent=text;
- copy.append(title,message);banner.append(icon,copy);host.replaceChildren(banner);
+ copy.append(title,message);banner.append(icon,copy);addFocusRays109(banner,'red',false,true);host.replaceChildren(banner);
 }
 progress20=function(){
  const mystery=state?.mode==='Mystery Mosaic',general=activeStudioHint107();
@@ -1738,7 +1733,7 @@ function shadeOptions91(ch,e,add){
   if(vertical){g.rect(side==='left'?0:80,0,80,86)}
   else{const above=side==='above';g.moveTo(0,above?0:66);g.lineTo(160,above?0:23);g.lineTo(160,above?23:86);g.lineTo(0,above?66:86);g.closePath()}
   g.fill();g.strokeStyle='#236a8a';g.lineWidth=3;g.beginPath();g.moveTo(vertical?80:0,vertical?0:66);g.lineTo(vertical?80:160,vertical?86:23);if(e.c.op.length===1)g.setLineDash([6,4]);g.stroke();
-  addFocusSparkles98(b,'berry',true,true);b.classList.add('shadeSparkle106');
+  addFocusRays109(b,'berry',true,true);b.classList.add('shadeLight109');
   b.onclick=()=>chooseShade91(e,side);row.append(b)
  }
  ch.append(row)
@@ -1760,13 +1755,13 @@ panel=function(){
  add('div','Step '+stageNo+' of 4 · '+['Plot points','Highlight restriction','Erase and solder','Choose shading'][stageNo-1],'mysteryStage91');
  const equationText=equation61(e.c),inequalityCard=add('h3',equationText,'mysteryEquation91');
  if(stage==='points'){
-  addFocusSparkles98(inequalityCard,'blue',true);
+  addFocusRays109(inequalityCard,'blue',true);
   const mathText=inequalityCard.querySelector('.focusMath99');if(mathText)emphasizePlotFunction104(mathText,equationText);
   animateInequalityChange99(inequalityCard,equationText);
  }
  const restrictionCard=add('p',(vertical?'Range: ':'Domain: ')+allowed89(e),'mysteryDomain89');
  if(stage==='domain91'||stage==='erase91'){
-  addFocusSparkles98(restrictionCard,'gold',true);
+  addFocusRays109(restrictionCard,'gold',true);
   const mathText=restrictionCard.querySelector('.focusMath99');
   if(mathText){
    const variable=document.createElement('strong');variable.className='restrictionAxisFocus101';variable.textContent=axis;
@@ -1774,7 +1769,7 @@ panel=function(){
   }
  }
  if(stage==='shade91'){
-  addFocusSparkles98(inequalityCard,'berry',true);
+  addFocusRays109(inequalityCard,'berry',true);
   const mathText=inequalityCard.querySelector('.focusMath99'),parts=equationText.match(/^([xy])\s+(≤|≥|<|>)\s+([\s\S]+)$/);
   if(mathText&&parts){
    const subject=document.createElement('strong');subject.className='shadeMathFocus100';subject.textContent=parts[1]+' '+parts[2];
@@ -2100,44 +2095,23 @@ dialog.sketchPrompt95 button.sketchReview95{
 #studio #paneProgress20 .boundaryCopy94{flex:1}
 
 
-/* Larger mathematical clues and original reflected-light sparkle trails. */
+/* Larger mathematical clues and colored glass lighting. */
 #studio #challenge .mysteryEquation91{font-size:clamp(29px,2.65vw,39px);line-height:1.22;font-weight:850;overflow-wrap:anywhere}
 #studio #challenge .mysteryDomain89{font-size:clamp(19px,1.75vw,24px);line-height:1.3;font-weight:850;padding:10px 11px}
-.focusSpark98{position:relative;isolation:isolate;--spark-core:#fffef5;--spark-ray:#cf881d;--spark-halo:#eec16a99}
-.focusBlue98{--spark-core:#f5feff;--spark-ray:#318bca;--spark-halo:#73c8ff99}
+.focusLight109{position:relative;isolation:isolate;}
 #studio #challenge .mysteryDomain89.focusGold98{
  font-size:clamp(23px,2vw,28px);min-height:54px;box-sizing:border-box;
- padding:12px 66px 12px 12px;border:2px solid #bf831f;border-radius:8px;
+ padding:12px;border:2px solid #bf831f;border-radius:8px;
  color:#704211;background:linear-gradient(115deg,#fff9e7,#ffecb3);
  box-shadow:0 0 0 3px #efc45a65,0 0 13px #e6ad4b65;
 }
 #studio #challenge .mysteryEquation91.focusBlue98{
  font-size:clamp(31px,2.9vw,41px);min-height:62px;box-sizing:border-box;
- padding:11px 66px 11px 12px;border:2px solid #549cc7;border-radius:8px;
+ padding:11px 12px;border:2px solid #549cc7;border-radius:8px;
  color:#173a57;background:linear-gradient(112deg,#f4fbff,#dceefa);
  box-shadow:0 0 0 3px #79caff44,0 0 15px #65b6e86b;
 }
-.focusSparkleField98{position:absolute;right:6px;top:1px;bottom:1px;width:55px;pointer-events:none;user-select:none;z-index:0}
-.focusStar98{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;
- background:radial-gradient(circle,var(--spark-core) 0 12%,var(--spark-halo) 25%,transparent 72%);
- filter:drop-shadow(0 0 3px var(--spark-halo));
- animation:focusTwinkle98 var(--duration) ease-in-out var(--delay) infinite;
-}
-.focusStar98::before,.focusStar98::after{content:'';position:absolute;inset:0;
- background:radial-gradient(circle,var(--spark-core) 0 20%,var(--spark-ray) 48%,transparent 85%);
- clip-path:polygon(50% 0,55% 43%,100% 50%,55% 57%,50% 100%,45% 57%,0 50%,45% 43%);
-}
-.focusStar98::after{transform:rotate(45deg) scale(.7)}
-@keyframes focusTwinkle98{
- 0%,100%{opacity:.10;transform:translate(-50%,-30%) scale(.45) rotate(-10deg)}
- 28%{opacity:.65;transform:translate(-65%,-50%) scale(.85) rotate(5deg)}
- 49%{opacity:1;transform:translate(-50%,-70%) scale(1.20) rotate(12deg)}
- 76%{opacity:.34;transform:translate(-38%,-85%) scale(.66) rotate(20deg)}
-}
-#studio #paneProgress20 .boundaryHandoff94.focusSpark98{padding-right:66px}
-#studio #paneProgress20 .boundaryHandoff94 .focusSparkleField98{z-index:0}
 dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px,4.9vw,27px);box-shadow:0 0 0 4px #f4d47c77,0 4px 0 #9b621b,0 0 18px #edb84677}
-@media(prefers-reduced-motion:reduce){.focusStar98{animation:none;opacity:.8;transform:translate(-50%,-50%) scale(.83)}}
 
 /* One-time visual handoff: outgoing math slides away, incoming math sweeps in and glows. */
 #studio #challenge .mysteryEquation91.equationSwap99{
@@ -2185,97 +2159,49 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
  #studio #challenge .equationSwap99 .equationIncoming99{animation:none;opacity:1;transform:none}
 }
 
-/* High-salience perimeter glints on the inequality used for shading. */
+/* Colored illumination on the inequality used for shading. */
 #studio #challenge .mysteryEquation91.focusBlue98.equationHalo99{
  font-size:clamp(33px,3vw,44px);min-height:84px;line-height:1.19;
  padding:20px 16px;border:2px solid #4098ce;border-radius:10px;
  background:linear-gradient(125deg,#f9fdff,#deefff);
- --spark-core:#fff;--spark-ray:#247fbf;--spark-halo:#63bcff;
+ 
  box-shadow:0 0 0 3px #91cefa95,0 0 19px #53b4efa0,inset 0 0 13px #9fd9ff65;
- animation:equationHaloGlow99 2.8s ease-in-out infinite;
+ animation:none;
 }
 #studio #challenge .equationHalo99 .focusMath99{display:block;position:relative;z-index:1;color:#173a57;text-shadow:0 0 4px #f7fcff}
-#studio #challenge .equationHalo99 .focusSparkleField98{inset:-2px;width:auto;overflow:visible;z-index:0}
-#studio #challenge .equationHalo99 .focusStar98{
- background:radial-gradient(circle,#fff 0 14%,#b9e8ff 23%,#69c0ff80 36%,transparent 72%);
- filter:drop-shadow(0 0 3px #2297e5) drop-shadow(0 0 6px #7acbff);
- animation:equationStarBurst99 var(--duration) ease-in-out var(--delay) infinite;
-}
-#studio #challenge .equationHalo99 .focusStar98::before,#studio #challenge .equationHalo99 .focusStar98::after{
- background:radial-gradient(circle,#fff 0 25%,#e5f7ff 33%,#3f9bd8 49%,#156aaf 67%,transparent 90%);
- clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
-}
-@keyframes equationStarBurst99{
- 0%,100%{opacity:.38;transform:translate(-50%,-50%) scale(.72) rotate(-10deg)}
- 30%{opacity:.82;transform:translate(-50%,-50%) scale(1.05) rotate(5deg)}
- 52%{opacity:1;transform:translate(-50%,-50%) scale(1.42) rotate(14deg)}
- 76%{opacity:.72;transform:translate(-50%,-50%) scale(.96) rotate(24deg)}
-}
-@keyframes equationHaloGlow99{
- 0%,100%{box-shadow:0 0 0 3px #91cefa77,0 0 14px #53b4ef75,inset 0 0 11px #9fd9ff55}
- 50%{box-shadow:0 0 0 4px #91cefacc,0 0 26px #53b4efbb,inset 0 0 18px #9fd9ff85}
-}
-@media(prefers-reduced-motion:reduce){
- #studio #challenge .mysteryEquation91.equationHalo99,#studio #challenge .equationHalo99 .focusStar98{animation:none}
- #studio #challenge .equationHalo99 .focusStar98{opacity:.9;transform:translate(-50%,-50%) scale(.9)}
-}
 
 #studio #challenge .mysteryEquation91.equationHalo99 .shadeMathFocus100{
  color:#8b2354;font-weight:900;text-shadow:0 1px 0 #fff;
 }
 
-/* Show the restriction's independent variable and animate gold reflections on all four sides. */
+/* Show the restriction's independent variable and illuminate the restriction in gold. */
 #studio #challenge .mysteryDomain89.focusGold98.equationHalo99{
  min-height:78px;line-height:1.23;padding:19px 15px;
  font-size:clamp(23px,2.15vw,29px);border:2px solid #cf931e;border-radius:10px;
  background:linear-gradient(125deg,#fffaf0,#ffe8a6);
- --spark-core:#fffef5;--spark-ray:#b47512;--spark-halo:#f1b52f;
+ 
  box-shadow:0 0 0 3px #f0c85a8f,0 0 19px #eeb5349c,inset 0 0 13px #ffe3a070;
- animation:restrictionHaloGlow101 2.8s ease-in-out infinite;
+ animation:none;
 }
 #studio #challenge .mysteryDomain89.equationHalo99 .focusMath99{color:#704211;text-shadow:0 0 4px #fff7d5}
 #studio #challenge .mysteryDomain89.equationHalo99 .restrictionAxisFocus101{
  font-weight:900;color:#8b2354;text-shadow:0 1px 0 #fff;
  font-size:1.08em;
 }
-#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98{
- background:radial-gradient(circle,#fff 0 14%,#fff1ba 23%,#f4bb4180 36%,transparent 72%);
- filter:drop-shadow(0 0 3px #d98f12) drop-shadow(0 0 6px #f2c554);
-}
-#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98::before,
-#studio #challenge .mysteryDomain89.focusGold98.equationHalo99 .focusStar98::after{
- background:radial-gradient(circle,#fff 0 25%,#fff4c8 33%,#e7ab36 49%,#9d6009 67%,transparent 90%);
-}
-@keyframes restrictionHaloGlow101{
- 0%,100%{box-shadow:0 0 0 3px #f0c85a77,0 0 14px #eeb53475,inset 0 0 11px #ffe3a055}
- 50%{box-shadow:0 0 0 4px #f0c85acc,0 0 25px #eeb534bb,inset 0 0 18px #ffe3a085}
-}
 @media(prefers-reduced-motion:reduce){
  #studio #challenge .mysteryDomain89.focusGold98.equationHalo99{animation:none}
 }
 
-/* Match the shading glints to the bold berry variable and comparison sign. */
+/* Match the shading rays to the bold berry variable and comparison sign. */
 #studio #challenge .mysteryEquation91.focusBerry102.equationHalo99{
  font-size:clamp(33px,3vw,44px);min-height:84px;line-height:1.19;
  padding:20px 16px;border:2px solid #ae4777;border-radius:10px;
  background:linear-gradient(125deg,#fffafd,#fbe5ee);
- --spark-core:#fff;--spark-ray:#8b2354;--spark-halo:#cc6c9a;
+ 
  box-shadow:0 0 0 3px #df9cbe95,0 0 19px #c44e87a0,inset 0 0 13px #f4c7dc65;
- animation:berryHaloGlow102 2.8s ease-in-out infinite;
+ animation:none;
 }
 #studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusMath99{color:#25333b;text-shadow:0 0 4px #fff7fc}
-#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98{
- background:radial-gradient(circle,#fff 0 14%,#ffe2f1 23%,#da78aa80 36%,transparent 72%);
- filter:drop-shadow(0 0 3px #aa306b) drop-shadow(0 0 6px #df80ad);
-}
-#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98::before,
-#studio #challenge .mysteryEquation91.focusBerry102.equationHalo99 .focusStar98::after{
- background:radial-gradient(circle,#fff 0 25%,#ffe5f3 33%,#ca5b92 49%,#8b2354 67%,transparent 90%);
-}
-@keyframes berryHaloGlow102{
- 0%,100%{box-shadow:0 0 0 3px #df9cbe77,0 0 14px #c44e8775,inset 0 0 11px #f4c7dc55}
- 50%{box-shadow:0 0 0 4px #df9cbecc,0 0 25px #c44e87bb,inset 0 0 18px #f4c7dc85}
-}
 @media(prefers-reduced-motion:reduce){
  #studio #challenge .mysteryEquation91.focusBerry102.equationHalo99{animation:none}
 }
@@ -2286,7 +2212,7 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
  box-sizing:border-box;width:100%;min-height:72px;display:flex;align-items:center;gap:13px;padding:10px 14px;
  border:2px solid #b73d54;border-radius:10px;
  background:linear-gradient(115deg,#fff9f0,#ffe6eb);color:#6f1d37;
- animation:graphHintEnter103 .52s cubic-bezier(.18,.76,.24,1.08) both,graphHintGlow103 2.5s .52s ease-in-out infinite;
+ animation:graphHintEnter103 .52s cubic-bezier(.18,.76,.24,1.08) both;
  box-shadow:0 0 0 3px #e9a0ad80,0 0 18px #d4647a9c;
 }
 #studio #paneProgress20 .graphHintIcon103{
@@ -2302,10 +2228,6 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
  58%{opacity:1;transform:translateY(0) scale(1.014)}
  100%{opacity:1;transform:translateY(0) scale(1)}
 }
-@keyframes graphHintGlow103{
- 0%,100%{box-shadow:0 0 0 3px #e9a0ad70,0 0 13px #d4647a77}
- 50%{box-shadow:0 0 0 4px #e9a0adb0,0 0 23px #d4647aaa}
-}
 @media(prefers-reduced-motion:reduce){
  #studio #paneProgress20 .graphHint103{animation:none}
 }
@@ -2317,8 +2239,7 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
 }
 #studio #challenge .mysteryEquation91.focusBlue98.equationHalo99.equationSwap99{
  overflow:visible;
- animation:plotEquationSwap104 1750ms ease-out var(--swap-offset99,0ms) both,
- equationHaloGlow99 2.8s ease-in-out calc(1750ms + var(--swap-offset99,0ms)) infinite;
+ animation:plotEquationSwap104 1750ms ease-out var(--swap-offset99,0ms) both;
 }
 #studio #challenge .mysteryEquation91.focusBlue98.equationSwap99 .focusMath99{overflow:hidden}
 @keyframes plotEquationSwap104{
@@ -2331,30 +2252,20 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
  #studio #challenge .mysteryEquation91.focusBlue98.equationHalo99.equationSwap99{animation:none}
 }
 
-/* Both shading answers share the same berry perimeter sparkle treatment. */
+/* Both shading answers share the same berry light treatment. */
 #studio #challenge .shadeChoices91{gap:12px}
-#studio #challenge button.shadeOption91.shadeSparkle106{
+#studio #challenge button.shadeOption91.shadeLight109{
  position:relative;isolation:isolate;min-width:0;overflow:visible;
  padding:9px 7px;border:2px solid #ae4777;border-radius:9px;
  background:#fff8f7!important;color:#3b2c38!important;
- --spark-core:#fff;--spark-ray:#8b2354;--spark-halo:#cc6c9a;
+ 
  box-shadow:0 0 0 2px #df9cbe60,0 0 10px #c44e8755;
 }
-#studio #challenge button.shadeOption91.shadeSparkle106>canvas,
-#studio #challenge button.shadeOption91.shadeSparkle106>strong,
-#studio #challenge button.shadeOption91.shadeSparkle106>span:not(.focusSparkleField98){position:relative;z-index:1}
-#studio #challenge button.shadeOption91.shadeSparkle106 .focusSparkleField98{inset:-2px;width:auto;z-index:0}
-#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98{
- width:calc(var(--size)*.68);height:calc(var(--size)*.68);
- background:radial-gradient(circle,#fff 0 14%,#ffe2f1 23%,#da78aa80 36%,transparent 72%);
- filter:drop-shadow(0 0 3px #aa306b) drop-shadow(0 0 5px #df80ad);
-}
-#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98::before,
-#studio #challenge button.shadeOption91.shadeSparkle106 .focusStar98::after{
- background:radial-gradient(circle,#fff 0 25%,#ffe5f3 33%,#ca5b92 49%,#8b2354 67%,transparent 90%);
-}
-#studio #challenge button.shadeOption91.shadeSparkle106:hover,
-#studio #challenge button.shadeOption91.shadeSparkle106:focus-visible{background:#fce9f1!important;border-color:#8b2354;box-shadow:0 0 0 3px #e5a6c7a0,0 0 11px #c44e8777}
+#studio #challenge button.shadeOption91.shadeLight109>canvas,
+#studio #challenge button.shadeOption91.shadeLight109>strong,
+#studio #challenge button.shadeOption91.shadeLight109>span:not(.focusRayField109){position:relative;z-index:1}
+#studio #challenge button.shadeOption91.shadeLight109:hover,
+#studio #challenge button.shadeOption91.shadeLight109:focus-visible{background:#fce9f1!important;border-color:#8b2354;box-shadow:0 0 0 3px #e5a6c7a0,0 0 11px #c44e8777}
 
 /* Color the active question/instruction to match its corresponding visual focus. */
 #studio #challenge .mysteryInstruction91.plotInstruction107{color:#12659b!important}
@@ -2368,8 +2279,54 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
 <script>
 (function(){
  const directions=document.createElement('div');directions.id='traceDirections108';directions.hidden=true;directions.innerHTML='Write the equation for the <strong>glowing blue boundary</strong> and select the <span class="shade108">appropriate shading</span>.';
+ const copy=document.createElement('span');copy.className='traceLightCopy109';copy.append(...directions.childNodes);directions.append(copy);addFocusRays109(directions,'blue',false,true);
  $('bounds').before(directions);
  function sync108(){directions.hidden=!tracing();if(!directions.hidden){directions.style.display='';if(directions.nextElementSibling!==$('bounds'))$('bounds').before(directions);}}
  for(const name of ['refresh','setupSequence','enter','resetEditor']){const old=({refresh,setupSequence,enter,resetEditor})[name];const wrapped=function(...args){const result=old.apply(this,args);sync108();return result};if(name==='refresh')refresh=wrapped;else if(name==='setupSequence')setupSequence=wrapped;else if(name==='enter')enter=wrapped;else resetEditor=wrapped;}
 })();
 </script>
+
+<style>
+/* Refraction: directional beams projected from a colored glass source. */
+.focusLight109{position:relative;isolation:isolate;--glass-ray: 198,132,20;--glass-core:255,221,122}
+.focusBlue98{--glass-ray:27,139,220;--glass-core:129,216,255}
+.focusGold98{--glass-ray:208,139,17;--glass-core:255,224,123}
+.focusBerry102{--glass-ray:181,56,117;--glass-core:250,161,206}
+.focusRed109{--glass-ray:188,45,61;--glass-core:255,159,157}
+.focusGreen109{--glass-ray:41,146,94;--glass-core:155,230,165}
+.focusRayField109{
+ position:absolute!important;inset:0;width:auto;height:auto;border-radius:inherit;overflow:hidden;
+ pointer-events:none!important;user-select:none;z-index:0;display:block;
+}
+.focusRayField109 .glassRay109{
+ position:absolute;display:block;inset:-12% -4%;pointer-events:none;
+ transform-origin:88% 1%;
+ background:linear-gradient(152deg,rgba(var(--glass-core),.85),rgba(var(--glass-ray),.30) 48%,rgba(var(--glass-ray),.06) 95%);
+ animation:glassRaySweep109 2.8s ease-in-out 1 both;
+}
+.focusRayField109 .ray0{clip-path:polygon(82% 0,87% 0,50% 100%,0 100%);filter:blur(1px)}
+.focusRayField109 .ray1{clip-path:polygon(89% 0,94% 0,89% 100%,40% 100%);opacity:.8;animation-delay:.10s}
+.focusRayField109 .ray2{clip-path:polygon(94% 0,98% 0,110% 100%,84% 100%);opacity:.65;animation-delay:.20s}
+@keyframes glassRaySweep109{
+ 0%{transform:rotate(-13deg) translateX(7%);opacity:.24}
+ 32%{transform:rotate(5deg) translateX(-2%);opacity:1}
+ 68%{transform:rotate(-5deg) translateX(1%);opacity:.74}
+ 100%{transform:rotate(0deg);opacity:.58}
+}
+/* Keep math, labels, controls and correction copy above the decorative layer. */
+#studio #challenge .focusMath99,
+#studio #challenge button.shadeLight109>canvas,
+#studio #challenge button.shadeLight109>strong,
+#studio #challenge button.shadeLight109>span:not(.focusRayField109),
+#studio #paneProgress20 .graphHintIcon103,
+#studio #paneProgress20 .graphHintCopy103,
+#studio #paneProgress20 .boundaryCheck94,
+#studio #paneProgress20 .boundaryCopy94,
+#traceDirections108 .traceLightCopy109{position:relative;z-index:1}
+#studio #paneProgress20 .boundaryHandoff94.focusLight109{padding-right:14px}
+#studio #paneProgress20 .boundaryHandoffFresh94::after{display:none;animation:none}
+#studio #challenge button.shadeLight109 .focusRayField109{opacity:1}
+@media(prefers-reduced-motion:reduce){
+ .focusRayField109 .glassRay109{animation:none;transform:none;opacity:.58}
+}
+</style>
