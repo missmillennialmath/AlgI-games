@@ -15,7 +15,8 @@ function segmentSamples86(c){
  if(['Quadratic','Absolute Value','Cubic'].includes(c.family)&&c.h>c.lo&&c.h<c.hi)ts.push(c.h);
  ts.sort((a,b)=>a-b);return ts.filter((t,i)=>i===0||t>ts[i-1]).map(t=>segmentPoint86(c,t));
 }
-function geometry86(cs){
+const FREE_CORNER_TOLERANCE111=0.10;
+function geometry86(cs,joinTolerance=1e-6){
  if(cs.length<2)throw Error('Add more boundaries to make a closed pane.');
  const seg=cs.map((c,i)=>{
   if(!Number.isFinite(c.lo)||!Number.isFinite(c.hi)||c.lo>=c.hi)throw Error('Boundary '+(i+1)+': enter a minimum smaller than the maximum.');
@@ -23,12 +24,58 @@ function geometry86(cs){
   const points=segmentSamples86(c);if(points.some(p=>p.some(v=>!Number.isFinite(v))))throw Error('Boundary '+(i+1)+': the equation is not finite on this interval.');
   return {i,c,points};
  });
- const eps=1e-6,near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=eps;
+ const eps=1e-6,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>dist(a,b)<=eps;
  const endpoints=seg.flatMap(s=>[{i:s.i,end:0,p:s.points[0]},{i:s.i,end:1,p:s.points.at(-1)}]);
- for(const e of endpoints){
-  const pairs=endpoints.filter(f=>f.i!==e.i&&near(e.p,f.p));
-  if(pairs.length!==1)throw Error('Boundary '+(e.i+1)+': '+(pairs.length?'too many edges meet':'an endpoint is open')+' at ('+fmt86(e.p[0])+', '+fmt86(e.p[1])+'). Make exactly two edges meet at each corner.');
-  e.match=pairs[0];
+ const forgiving=joinTolerance>eps;
+ function cornerError(e,message){
+  throw Error('Boundary '+(e.i+1)+': '+message+' at ('+fmt86(e.p[0])+', '+fmt86(e.p[1])+'). '+(forgiving?'Bring exactly two endpoints within 0.10 units of each other.':'Make exactly two edges meet at each corner.'));
+ }
+ if(!forgiving){
+  // Preserve the original exact-closure behavior.
+  for(const e of endpoints){
+   const pairs=endpoints.filter(f=>f.i!==e.i&&near(e.p,f.p));
+   if(pairs.length!==1)cornerError(e,pairs.length?'too many edges meet':'an endpoint is open');
+   e.match=pairs[0];
+  }
+ }else{
+  // Pair exact matches first so nearby corners on a small pane do not steal them.
+  for(const e of endpoints){
+   const exact=endpoints.filter(f=>f.i!==e.i&&near(e.p,f.p));
+   if(exact.length>1)cornerError(e,'too many edges meet');
+   if(exact.length===1)e.match=exact[0];
+  }
+  for(const e of endpoints)if(e.match&&e.match.match!==e)cornerError(e,'too many edges meet');
+  // Pair remaining endpoints from closest to farthest; never reuse an endpoint
+  // or connect both ends of the same boundary. Ambiguous equal-distance ties
+  // are rejected rather than silently joining the wrong two edges.
+  let open=endpoints.filter(e=>!e.match);
+  while(open.length){
+   const candidates=[];
+   for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++){
+    const e=open[i],f=open[j];if(e.i===f.i)continue;
+    const gap=dist(e.p,f.p);if(gap<=joinTolerance+1e-9)candidates.push({e,f,gap});
+   }
+   if(!candidates.length){
+    const e=open[0],others=open.filter(f=>f.i!==e.i),nearest=Math.min(...others.map(f=>dist(e.p,f.p)));
+    cornerError(e,'an endpoint is open'+(Number.isFinite(nearest)?' (nearest unmatched endpoint is '+fmt86(nearest)+' units away)':''));
+   }
+   candidates.sort((a,b)=>a.gap-b.gap);
+   const {e,f,gap}=candidates[0];
+   if(candidates.slice(1).some(c=>c.gap-gap<=1e-9&&(c.e===e||c.f===e||c.e===f||c.f===f)))cornerError(e,'more than one endpoint is equally close');
+   e.match=f;f.match=e;
+   open=open.filter(p=>p!==e&&p!==f);
+  }
+  // Snap both ends to the shared midpoint in the rendered polygon only.
+  // The original equation coefficients and domain/range values are untouched.
+  const done=new Set();
+  for(const e of endpoints){
+   if(done.has(e))continue;
+   const f=e.match,joint=[e.p[0]/2+f.p[0]/2,e.p[1]/2+f.p[1]/2];
+   for(const v of [e,f]){
+    const pts=seg[v.i].points;pts[v.end?pts.length-1:0]=joint;done.add(v);
+   }
+  }
+  for(const edge of seg)if(near(edge.points[0],edge.points.at(-1)))throw Error('Boundary '+(edge.i+1)+': its two corners collapse together. Use distinct endpoints.');
  }
  const used=new Set(),chain=[],poly=[];
  let current=0,enter=0;
@@ -58,7 +105,7 @@ function geometry86(cs){
  return {poly,chain,area:Math.abs(signed)/2,xmin:Math.min(...poly.map(p=>p[0])),xmax:Math.max(...poly.map(p=>p[0])),ymin:Math.min(...poly.map(p=>p[1])),ymax:Math.max(...poly.map(p=>p[1]))};
 }
 function fmt86(v){return String(Number(v.toFixed(6)))}
-function polygon86(p){let g=polygonCache86.get(p);if(!g){g=geometry86(p.cs);polygonCache86.set(p,g)}return g}
+function polygon86(p){let g=polygonCache86.get(p);if(!g){g=geometry86(p.cs,p.cornerJoin111===true?FREE_CORNER_TOLERANCE111:1e-6);polygonCache86.set(p,g)}return g}
 function pointInPolygon86(p,x,y){const a=polygon86(p).poly;let inside=false;for(let i=0,j=a.length-1;i<a.length;j=i++){let [xi,yi]=a[i],[xj,yj]=a[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}return inside}
 function path86(g,p){const a=polygon86(p).poly,scale=400/view.r;g.beginPath();a.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](400+(x-view.x)*scale,400-(y-view.y)*scale));g.closePath()}
 function drawOutlinePane86(g,p,alpha,preview){
@@ -81,16 +128,148 @@ function installLimits86(d,c){
 }
 function readEquations86(){const rows=[...$('bounds').querySelectorAll('.constraint')];if(!rows.length)throw Error('Add a boundary.');
  return rows.map((d,i)=>{try{let c={family:d.querySelector('.fam').value,op:d.querySelector('.op').value,a:1,b:2,h:0,k:0,uiColor85:Number(d.dataset.color85)};
- for(const n of ['a','b','h','k'])if(d.querySelector('.coeff .'+n))c[n]=num(d.querySelector('.coeff .'+n).value);
+ if(c.family==='Linear'&&state?.mode==='Free Draw'&&d.querySelector('.linearForm110'))Object.assign(c,readLinear110(d));
+ else for(const n of ['a','b','h','k'])if(d.querySelector('.coeff .'+n))c[n]=num(d.querySelector('.coeff .'+n).value);
  if(c.family==='Quadratic')Object.assign(c,readQuadratic(d));
  if(c.family==='Exponential'&&(c.b<=0||c.b===1))throw Error('Exponential base must be positive and not 1.');
  return c}catch(e){throw Error('Boundary '+(i+1)+': '+e.message)}})
 }
 function readLimits86(cs){const rows=[...$('bounds').querySelectorAll('.constraint')];return cs.map((c,i)=>{try{let lo=num(rows[i].querySelector('.segLo86').value),hi=num(rows[i].querySelector('.segHi86').value);if(lo>=hi)throw Error('Minimum must be smaller than maximum.');return {...c,lo,hi}}catch(e){throw Error('Boundary '+(i+1)+': check '+(c.family==='Vertical'?'its y-range':'its x-domain')+'. '+e.message)}})}
-function readFreePane86(){let cs=readLimits86(readEquations86()),g=geometry86(cs),p={name:$('paneName').value||nextPaneName84(),cs,color:$('color').value,material:$('material').value,outline86:true,xmin:g.xmin,xmax:g.xmax,ymin:g.ymin,ymax:g.ymax};polygonCache86.set(p,g);return p}
+function readFreePane86(){let cs=readLimits86(readEquations86()),g=geometry86(cs,FREE_CORNER_TOLERANCE111),p={name:$('paneName').value||nextPaneName84(),cs,color:$('color').value,material:$('material').value,outline86:true,cornerJoin111:true,xmin:g.xmin,xmax:g.xmax,ymin:g.ymin,ymax:g.ymax};polygonCache86.set(p,g);return p}
 function legacySegment86(p,c){if(c.lo!==undefined&&c.hi!==undefined)return c;if(c.family!=='Vertical')return {...c,lo:p.xmin,hi:p.xmax};let lo=p.ymin,hi=p.ymax;for(const e of p.cs){if(e.family==='Vertical')continue;let y=val(e,c.k);if(e.op.startsWith('>'))lo=Math.max(lo,y);else hi=Math.min(hi,y)}return {...c,lo,hi}}
 
-function addConstraint(c={family:state.families[0],op:'>=',a:1,b:2,h:0,k:0}){let d=document.createElement('div');d.className='constraint';d.innerHTML=`<div class="familyHost84"><label class="familySelect84" hidden>Function family<select class="fam">${[...state.families,'Vertical','Horizontal'].map(f=>`<option>${f}</option>`).join('')}</select></label><div class="familyPicker84" role="group" aria-label="Select a function family"></div></div><select class="op" aria-label="Inequality direction" style="display:none">${['>=','<=','>','<'].map(o=>`<option value="${o.replace('<','&lt;')}">${o.replace('>=','≥').replace('<=','≤').replace('<','&lt;')}</option>`).join('')}</select><div class="coeff"></div><button class="del" type="button" aria-label="Remove this boundary">Remove this boundary</button>`;d.querySelector('.fam').value=c.family;d.querySelector('.op').value=c.op;function fields(v){let f=d.querySelector('.fam').value;if(f==='Quadratic'){quadraticFields(d,v);return}let names=f==='Linear'?['a','k']:f==='Exponential'?['a','b','h','k']:['Vertical','Horizontal'].includes(f)?['k']:['a','h','k'];d.querySelector('.coeff').innerHTML=names.map(n=>`<label>${f==='Linear'?(n==='a'?'m — slope':'b — y-intercept'):f==='Vertical'?'h — x-coordinate':f==='Horizontal'?'k — y-coordinate':n} <input class="${n}" value="${v[n]??(n==='b'?2:n==='a'?1:0)}" placeholder="number or fraction"></label>`).join('')+'<div class="small">'+({Linear:'y = mx + b',Exponential:'y = a·b^(x−h) + k','Absolute Value':'y = a|x−h| + k',Cubic:'y = a(x−h)³ + k',Quadratic:'y = a(x−h)² + k',Vertical:'x = h',Horizontal:'y = k'}[f])+'</div>';}fields(c);d.querySelector('.fam').onchange=()=>fields({});d.querySelector('.del').onclick=()=>{if(state.mode==='Free Draw')draft=null;d.remove()};if(state.mode==='Free Draw')draft=null;$('bounds').append(d);installFamily84(d);if(state.mode==='Free Draw'){installShading84(d);installLimits86(d,c);assignBoundaryColor85(d,c.uiColor85);syncBoundaryColors85()}else if(state.mode==='Trace & Create')d.classList.add('traceBoundary85')}
+// Free Draw linear boundaries: keep a canonical slope/intercept for geometry,
+ // plus the student's original equation form and typed values for editing.
+function linearCanonical110(form,raw){
+ const m=num(raw[0]??'');
+ const b=form==='point'?num(raw[2]??'')-m*num(raw[1]??''):num(raw[1]??'');
+ if(!Number.isFinite(b))throw Error('The line coefficients are too large.');
+ return {a:m,h:0,k:b,lform:form,lraw:raw.slice()};
+}
+function readLinear110(d){
+ return linearCanonical110(d.querySelector('.linearForm110').value,[...d.querySelectorAll('.coeff input')].map(el=>el.value));
+}
+// Expand exponential notation when converting so the existing number parser can read it.
+function linearText110(n){
+ const t=String(n);if(!/[eE]/.test(t))return t;
+ const [mantissa,exponent]=t.toLowerCase().split('e'),sign=mantissa.startsWith('-')?'-':'',m=mantissa.replace('-',''),dot=m.indexOf('.'),digits=m.replace('.',''),index=(dot<0?m.length:dot)+Number(exponent);
+ return sign+(index<=0?'0.'+'0'.repeat(-index)+digits:index>=digits.length?digits+'0'.repeat(index-digits.length):digits.slice(0,index)+'.'+digits.slice(index));
+}
+function linearFields110(d,c){
+ const host=d.querySelector('.coeff');host.replaceChildren();
+ const label=document.createElement('label');label.textContent='Linear equation form';
+ const select=document.createElement('select');select.className='linearForm110';
+ for(const [value,text] of [['slope','Slope-intercept form'],['point','Point-slope form']]){
+  const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);
+ }
+ label.append(select);host.append(label);
+ const fields=document.createElement('div');host.append(fields);
+ let form=c.lform==='point'?'point':'slope';
+ let raw=Array.isArray(c.lraw)&&c.lraw.length===(form==='point'?3:2)?c.lraw.map(v=>String(v)):form==='point'?[String(c.a??1),'0',String(c.k??0)]:[String(c.a??1),String(c.k??0)];
+ let rememberedPoint=null,convertedSlope=null;
+ select.value=form;
+ function draw(){
+  fields.replaceChildren();
+  const formula=document.createElement('div');formula.className='linearFormula110 small';formula.textContent=form==='point'?'y − y₁ = m(x − x₁)':'y = mx + b';fields.append(formula);
+  const defs=form==='point'?[['a','m — slope'],['psX110','x₁ — x-coordinate of point'],['psY110','y₁ — y-coordinate of point']]:[['a','m — slope'],['k','b — y-intercept']];
+  defs.forEach(([cls,text],i)=>{
+   const l=document.createElement('label');l.textContent=text;
+   const input=document.createElement('input');input.className=cls;input.value=raw[i]??'';input.placeholder='number or fraction';l.append(input);fields.append(l);
+  });
+  if(form==='point'){const note=document.createElement('p');note.className='small pointNote110';note.textContent='Enter the actual coordinates of a point (x₁, y₁) on your line, including negative signs.';fields.append(note)}
+ }
+ select.addEventListener('change',()=>{
+  const next=select.value;if(next===form)return;
+  const previous=[...fields.querySelectorAll('input')].map(el=>el.value);
+  if(form==='point'){
+   rememberedPoint=previous;let intercept='';
+   try{intercept=linearText110(linearCanonical110('point',previous).k)}catch{}
+   raw=[previous[0],intercept];convertedSlope=raw.slice();
+  }else{
+   raw=rememberedPoint&&convertedSlope&&previous.every((v,i)=>v===convertedSlope[i])?rememberedPoint.slice():[previous[0],'0',previous[1]];
+  }
+  form=next;draft=null;draw();d.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ draw();
+}
+
+// Read the typed components directly, preserving the selected representation
+// rather than converting the visible math to the engine's canonical form.
+function liveNumber112(input){
+ const raw=String(input?.value??'').trim();
+ try{
+  const value=num(raw),pieces=raw.split('/').map(v=>v.replace(/^[+-]/,''));
+  return {negative:value<0,body:pieces.length===2?'('+pieces.join('/')+')':pieces[0],valid:true};
+ }catch{return {negative:false,body:'□',valid:false}}
+}
+function liveSigned112(n){return (n.negative?'−':'')+n.body}
+function liveAdd112(n){return (n.negative?' − ':' + ')+n.body}
+function liveSubtract112(n){return (n.negative?' + ':' − ')+n.body}
+function liveEquationParts112(d){
+ const f=d.querySelector('.fam')?.value,op=d.querySelector('.op')?.value;
+ const trace=state?.mode==='Trace & Create';
+ const sign={'>=':'≥','<=':'≤','>':'>','<':'<'}[op]||(trace?'□':'=');
+ // Vertical Trace controls move the constant out of .coeff into .vertical68.
+ const n=cls=>liveNumber112(d.querySelector('.coeff .'+cls)||(trace&&cls==='k'?d.querySelector('.vertical68 .k'):null));
+ const a=n('a'),k=n('k'),h=n('h'),b=n('b'),signed=liveSigned112,add=liveAdd112,sub=liveSubtract112;
+ let equation=[];
+ if(f==='Linear'){
+  if(d.querySelector('.linearForm110')?.value==='point')equation=['y'+sub(n('psY110'))+' '+sign+' '+signed(a)+'(x'+sub(n('psX110'))+')'];
+  else equation=['y '+sign+' '+signed(a)+'x'+add(k)];
+ }else if(f==='Quadratic'){
+  const form=d.querySelector('.qform')?.value;
+  const [qa,u,v]=[...d.querySelectorAll('.coeff .qvalue')].map(liveNumber112);
+  if(!qa||!u||!v)equation=['y '+sign+' □'];
+  else if(form==='standard')equation=['y '+sign+' '+signed(qa)+'x²'+add(u)+'x'+add(v)];
+  else if(form==='factored')equation=['y '+sign+' '+signed(qa)+'(x'+sub(u)+')(x'+sub(v)+')'];
+  else equation=['y '+sign+' '+signed(qa)+'(x'+sub(u)+')²'+add(v)];
+ }else if(f==='Exponential'){
+  const base=b.body.startsWith('(')&&!b.negative?b.body:'('+signed(b)+')';
+  equation=['y '+sign+' '+signed(a)+' · '+base,{sup:'x'+sub(h)},add(k)];
+ }else if(f==='Absolute Value')equation=['y '+sign+' '+signed(a)+'|x'+sub(h)+'|'+add(k)];
+ else if(f==='Cubic')equation=['y '+sign+' '+signed(a)+'(x'+sub(h)+')³'+add(k)];
+ else if(f==='Vertical')equation=['x '+sign+' '+signed(k)];
+ else if(f==='Horizontal')equation=['y '+sign+' '+signed(k)];
+ else equation=['y '+sign+' □'];
+ // Trace has a separate per-boundary limits editor. Never display hidden
+ // automatically supplied endpoint values (horizontal/vertical shortcuts).
+ const low=d.querySelector(trace?'#edgeLo':'.segLo86'),high=d.querySelector(trace?'#edgeHi':'.segHi86');
+ const visible=el=>!!el&&!el.closest('[hidden]')&&el.closest('.edgeLimits20')?.style.display!=='none';
+ let limit=null;
+ if(!trace||(visible(low)&&visible(high))){
+  const axis=trace?(low.getAttribute('aria-label')?.endsWith('y')?'y':'x'):(f==='Vertical'?'y':'x');
+  limit=signed(liveNumber112(low))+' ≤ '+axis+' ≤ '+signed(liveNumber112(high));
+ }
+ return {equation,limit};
+}
+function updateLiveEquation112(d){
+ const host=d.querySelector('.liveEquation112');if(!host)return;
+ const {equation,limit}=liveEquationParts112(d),key=JSON.stringify({equation,limit});
+ if(host.dataset.key===key)return;host.dataset.key=key;
+ const math=host.querySelector('.liveMath112');
+ math.replaceChildren();
+ for(const part of equation){
+  if(typeof part==='string')math.append(document.createTextNode(part));
+  else {const sup=document.createElement('sup');sup.textContent=part.sup;math.append(sup)}
+ }
+ const constraint=host.querySelector('.liveLimit112');constraint.hidden=limit===null;constraint.textContent=limit??'';
+}
+function installLiveEquation112(d){
+ if(!['Free Draw','Trace & Create'].includes(state?.mode)||d.querySelector('.liveEquation112'))return;
+ const box=document.createElement('section');box.className='liveEquation112';
+ const label=document.createElement('div');label.className='liveLabel112';label.textContent=state?.mode==='Trace & Create'?'Your equation':'Live equation';
+ const math=document.createElement('div');math.className='liveMath112';
+ const limit=document.createElement('div');limit.className='liveLimit112';
+ box.append(label,math,limit);d.querySelector('.coeff').before(box);
+ const update=()=>updateLiveEquation112(d);
+ for(const event of ['input','change'])d.addEventListener(event,update);
+ update();
+ // Also catch values populated synchronously immediately after adding a row,
+ // e.g. when restoring a project or editing a saved boundary.
+ queueMicrotask(update);
+}
+
+function addConstraint(c={family:state.families[0],op:'>=',a:1,b:2,h:0,k:0}){let d=document.createElement('div');d.className='constraint';d.innerHTML=`<div class="familyHost84"><label class="familySelect84" hidden>Function family<select class="fam">${[...state.families,'Vertical','Horizontal'].map(f=>`<option>${f}</option>`).join('')}</select></label><div class="familyPicker84" role="group" aria-label="Select a function family"></div></div><select class="op" aria-label="Inequality direction" style="display:none">${['>=','<=','>','<'].map(o=>`<option value="${o.replace('<','&lt;')}">${o.replace('>=','≥').replace('<=','≤').replace('<','&lt;')}</option>`).join('')}</select><div class="coeff"></div><button class="del" type="button" aria-label="Remove this boundary">Remove this boundary</button>`;d.querySelector('.fam').value=c.family;d.querySelector('.op').value=c.op;function fields(v){let f=d.querySelector('.fam').value;if(f==='Linear'&&state.mode==='Free Draw'){linearFields110(d,v);return}if(f==='Quadratic'){quadraticFields(d,v);return}let names=f==='Linear'?['a','k']:f==='Exponential'?['a','b','h','k']:['Vertical','Horizontal'].includes(f)?['k']:['a','h','k'];d.querySelector('.coeff').innerHTML=names.map(n=>`<label>${f==='Linear'?(n==='a'?'m — slope':'b — y-intercept'):f==='Vertical'?'h — x-coordinate':f==='Horizontal'?'k — y-coordinate':n} <input class="${n}" value="${v[n]??(n==='b'?2:n==='a'?1:0)}" placeholder="number or fraction"></label>`).join('')+'<div class="small">'+({Linear:'y = mx + b',Exponential:'y = a·b^(x−h) + k','Absolute Value':'y = a|x−h| + k',Cubic:'y = a(x−h)³ + k',Quadratic:'y = a(x−h)² + k',Vertical:'x = h',Horizontal:'y = k'}[f])+'</div>';}fields(c);d.querySelector('.fam').onchange=()=>fields({});d.querySelector('.del').onclick=()=>{if(state.mode==='Free Draw')draft=null;d.remove()};if(state.mode==='Free Draw')draft=null;$('bounds').append(d);installFamily84(d);if(state.mode==='Free Draw'){installShading84(d);installLimits86(d,c);assignBoundaryColor85(d,c.uiColor85);syncBoundaryColors85();installLiveEquation112(d)}else if(state.mode==='Trace & Create'){d.classList.add('traceBoundary85');installLiveEquation112(d)}}
 function num(s){s=s.trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/[+-]?(?:\d+(?:\.\d*)?|\.\d+))?$/.test(s))throw Error('Enter a number or fraction.');let p=s.split('/').map(Number),v=p[0]/(p[1]??1);if(!Number.isFinite(v))throw Error('Invalid number.');return v}function read(){if(state?.mode==='Free Draw')return readFreePane86();let cs=[...$('bounds').children].map(d=>{let c={family:d.querySelector('.fam').value,op:d.querySelector('.op').value,a:1,b:2,h:0,k:0};for(let n of ['a','b','h','k'])if(d.querySelector('.'+n))c[n]=num(d.querySelector('.'+n).value);if(c.family==='Quadratic')Object.assign(c,readQuadratic(d));if(c.family==='Exponential'&&(c.b<=0||c.b===1))throw Error('Exponential base must be positive and not 1.');if(state.mode==='Free Draw')c.uiColor85=Number(d.dataset.color85);return c});if(!cs.length)throw Error('Add a boundary.');let p={name:$('paneName').value||nextPaneName84(),cs,color:$('color').value,material:$('material').value};for(let n of ['xmin','xmax','ymin','ymax'])p[n]=num($(n).value);if(p.xmin>=p.xmax||p.ymin>=p.ymax)throw Error('Minimum must be less than maximum.');return p}
 function val(c,x){let z=x-c.h;switch(c.family){case'Linear':return c.a*x+c.k;case'Exponential':return c.a*Math.pow(c.b,z)+c.k;case'Absolute Value':return c.a*Math.abs(z)+c.k;case'Cubic':return c.a*z*z*z+c.k;case'Quadratic':return c.a*z*z+c.k;default:return c.k}}function inside(p,x,y){if(p.outline86)return pointInPolygon86(p,x,y);if(x<p.xmin||x>p.xmax||y<p.ymin||y>p.ymax)return false;return p.cs.every(c=>{let v=c.family==='Vertical'?x-c.k:y-val(c,x);return c.op==='>='?v>=0:c.op==='<='?v<=0:c.op==='>'?v>0:v<0})}
 function resetEditor(){if(typeof clearStudioHint107==='function')clearStudioHint107();selected=-1;draft=null;$('bounds').innerHTML='';$('paneName').value='';for(let n of ['xmin','ymin'])$(n).value=-10;for(let n of ['xmax','ymax'])$(n).value=10;addConstraint();$('status').textContent='';render()}function edit(i){selected=i;draft=null;let p=state.panes[i];$('bounds').innerHTML='';p.cs.forEach(c=>addConstraint(state.mode==='Free Draw'?legacySegment86(p,c):c));for(let n of ['xmin','xmax','ymin','ymax'])$(n).value=p[n];$('paneName').value=p.name;$('color').value=p.color;$('material').value=p.material;refresh(false)}function preview(){try{draft=read();$('status').textContent=state.mode==='Free Draw'?'Preview: closed pane. Check the corners.':'Preview: shaded intersection.';render();clearStudioHint107()}catch(e){if(state?.mode==='Free Draw'){draft=null;render()}showStudioHint107(e.message)}}function area(p){if(p.outline86)return polygon86(p).area;let count=0;for(let i=0;i<100;i++)for(let j=0;j<100;j++)if(inside(p,p.xmin+(i+.5)*(p.xmax-p.xmin)/100,p.ymin+(j+.5)*(p.ymax-p.ymin)/100))count++;return count}function matches(p,q){let a=0,b=0;for(let i=0;i<140;i++)for(let j=0;j<140;j++){let x=-10+(i+.5)/7,y=-10+(j+.5)/7,u=inside(p,x,y),v=inside(q,x,y);if(u||v)b++;if(u&&v)a++}return b>0&&a/b>.985&&p.xmin>=-10&&p.xmax<=10&&p.ymin>=-10&&p.ymax<=10}
@@ -253,6 +432,9 @@ function checkWorkshop(use=false){
  const w=psWizard81,p=w.page,v=w.values;
  if(use){if(p!==3||!w.checked.every(Boolean))return;const a=calcPS81(v);
   if(psTarget?.isConnected&&psTarget.querySelector('.fam')?.value==='Linear'){
+   // The workshop's "Use m and b" action writes slope-intercept form.
+   const linearForm=psTarget.querySelector('.linearForm110');
+   if(linearForm?.value==='point'){linearForm.value='slope';linearForm.dispatchEvent(new Event('change',{bubbles:true}))}
    let m=psTarget.querySelector('.a'),b=psTarget.querySelector('.k');
    if(m&&!m.readOnly)m.value=String(num(v.finalM));
    if(b&&!b.readOnly)b.value=String((v.finalSign==='-'?-1:1)*num(v.finalN));
@@ -951,7 +1133,7 @@ lessons['Mystery Mosaic'][3]=['3. Plot your points','Click your two points on th
  }
  let rows=[];
  const guide=document.createElement('details');guide.id='guideDetails77';guide.open=true;guide.hidden=true;
- const heading=document.createElement('summary');heading.textContent='Boundary guidance';guide.append(heading);cv.before(guide);
+ const heading=document.createElement('summary');heading.textContent='Boundary guidance';guide.append(heading);cv.after(guide);
  function syncGuide(){
   const card=$('boundarySequence');
   guide.hidden=!card||state?.mode!=='Trace & Create';
@@ -1010,6 +1192,7 @@ function restoreBoundary78(w){
  [...d.querySelectorAll('.coeff input')].forEach((x,i)=>{if(!x.readOnly&&r.values[i]!==undefined)x.value=r.values[i]});
  let op=d.querySelector('.op');if(op){op.value=r.op;let btn=[...d.querySelectorAll('button[data-shade-sign]')].find(b=>b.dataset.shadeSign===r.op);if(btn&&op.style.display==='none')btn.click()}
  ['edgeLo','edgeHi'].forEach((id,i)=>{let el=$(id);if(el&&!el.readOnly&&el.closest('.edgeLimits20')?.style.display!=='none')el.value=r.limits[i]});
+ updateLiveEquation112(d);
 }
 function updateTraceProgress78(){
  if(state?.mode!=='Trace & Create')return;
@@ -1131,6 +1314,7 @@ function checkFreeFields87(){
   if(invalid.length){const labels=invalid.map(el=>{const l=el.closest('label');return l?l.textContent.trim().replace(/\s+/g,' '):'coefficient'});add(d,i,'equation',invalid,(invalid.every(el=>!el.value.trim())?'Fill in ':'Enter a valid number or fraction for ')+labels.join(' and ')+'.')}
   else if(f==='Exponential'){let base=d.querySelector('.coeff .b'),b=parse(base).value;if(b<=0||b===1)add(d,i,'equation',[base],'the exponential base b must be positive and cannot equal 1.')}
   else if(f==='Quadratic'){try{readQuadratic(d)}catch(e){add(d,i,'equation',items,e.message)}}
+  else if(f==='Linear'&&d.querySelector('.linearForm110')){try{readLinear110(d)}catch(e){add(d,i,'equation',items,e.message)}}
   const lo=d.querySelector('.segLo86'),hi=d.querySelector('.segHi86');if(!lo||!hi)return;
   const axis=f==='Vertical'?'y':'x',min=parse(lo),max=parse(hi);
   if(!min.ok||!max.ok){
@@ -1176,7 +1360,7 @@ function freeChecks82(){
  equations=work.rows.length>0&&!badEq.length;limits=work.rows.length>0&&!badLimits.length;
  if(!work.rows.length)reason='Add at least two boundaries to make a pane.';
  else if(badEq.length||badLimits.length)reason=(badEq[0]||badLimits[0]).message+(work.issues.length>1?' ('+(work.issues.length-1)+' more item'+(work.issues.length>2?'s':'')+' to fix.)':'');
- else try{cs=readLimits86(readEquations86());g=geometry86(cs);region=true}catch(e){reason=e.message}
+ else try{cs=readLimits86(readEquations86());g=geometry86(cs,FREE_CORNER_TOLERANCE111);region=true}catch(e){reason=e.message}
  if(!cs.length&&equations)try{cs=readEquations86()}catch{}
  return {equations,limits,region,reason,g,cs};
 }
@@ -1212,7 +1396,7 @@ const freeRefresh82=refresh;refresh=function(save=true){freeRefresh82(save);upda
 const freeReset82=resetEditor;resetEditor=function(){solderFeedback87=false;freeReset82();schedulePaneChecklist82()};
 // Keep the selected pane and unfinished fields with the project, including Save JSON.
 function captureFreeEditor82(){
- return {selected,fields:Object.fromEntries(['paneName','xmin','xmax','ymin','ymax','color','material'].map(k=>[k,$(k).value])),rows:[...$('bounds').querySelectorAll('.constraint')].map(d=>({family:d.querySelector('.fam').value,op:d.querySelector('.op').value,form:d.querySelector('.qform')?.value,uiColor85:Number(d.dataset.color85),lo:d.querySelector('.segLo86')?.value,hi:d.querySelector('.segHi86')?.value,values:[...d.querySelectorAll('.coeff input')].map(i=>i.value)}))};
+ return {selected,fields:Object.fromEntries(['paneName','xmin','xmax','ymin','ymax','color','material'].map(k=>[k,$(k).value])),rows:[...$('bounds').querySelectorAll('.constraint')].map(d=>({family:d.querySelector('.fam').value,op:d.querySelector('.op').value,form:d.querySelector('.qform')?.value,linearForm:d.querySelector('.linearForm110')?.value,uiColor85:Number(d.dataset.color85),lo:d.querySelector('.segLo86')?.value,hi:d.querySelector('.segHi86')?.value,values:[...d.querySelectorAll('.coeff input')].map(i=>i.value)}))};
 }
 const oldStore82=store71;
 store71=function(){if(state?.mode==='Free Draw'&&!entering71&&active71===state)state.freeEditor82=captureFreeEditor82();return oldStore82()};
@@ -1221,7 +1405,7 @@ const oldEnter82=enter;enter=function(){
  const saved=state?.mode==='Free Draw'?state.freeEditor82:null;oldEnter82();
  if(saved&&Array.isArray(saved.rows)&&saved.rows.every(r=>r&&[...state.families,'Vertical','Horizontal'].includes(r.family)&&Array.isArray(r.values))){
   selected=Number.isInteger(saved.selected)&&state.panes[saved.selected]?saved.selected:-1;draft=null;$('bounds').replaceChildren();
-  for(const r of saved.rows){addConstraint({family:r.family,op:r.op,qform:r.form,qraw:r.values,uiColor85:r.uiColor85,lo:r.lo??(r.family==='Vertical'?saved.fields?.ymin:saved.fields?.xmin),hi:r.hi??(r.family==='Vertical'?saved.fields?.ymax:saved.fields?.xmax)});let d=$('bounds').lastElementChild;[...d.querySelectorAll('.coeff input')].forEach((el,i)=>el.value=r.values[i]??'')}
+  for(const r of saved.rows){addConstraint({family:r.family,op:r.op,qform:r.form,qraw:r.values,lform:r.linearForm,lraw:r.family==='Linear'?r.values:undefined,uiColor85:r.uiColor85,lo:r.lo??(r.family==='Vertical'?saved.fields?.ymin:saved.fields?.xmin),hi:r.hi??(r.family==='Vertical'?saved.fields?.ymax:saved.fields?.xmax)});let d=$('bounds').lastElementChild;[...d.querySelectorAll('.coeff input')].forEach((el,i)=>el.value=r.values[i]??'');updateLiveEquation112(d)}
   for(let k of ['paneName','xmin','xmax','ymin','ymax','color','material'])if(typeof saved.fields?.[k]==='string')$(k).value=saved.fields[k];
   refresh(false);persist()
  }
@@ -2329,4 +2513,26 @@ dialog.erasePrompt98 button.sketchConfirm95{min-height:73px;font-size:clamp(22px
 @media(prefers-reduced-motion:reduce){
  .focusRayField109 .glassRay109{animation:none;transform:none;opacity:.58}
 }
+</style>
+
+<style>
+#studio #bounds .linearFormula110{font-size:1.12rem;font-weight:750;color:var(--line85,#563849);padding:8px 10px;background:#fff9ed;border:1px solid #c6b6ac;border-radius:6px;overflow-wrap:anywhere}
+#studio #bounds .pointNote110{margin:6px 0 0;line-height:1.35}
+</style>
+
+<style>
+#studio #bounds .liveEquation112{
+ margin:10px 0 12px;padding:10px 11px;border:1.5px solid var(--line85,#78354e);
+ border-radius:8px;background:rgba(255,251,240,.92);color:var(--line85,#563849);
+}
+#studio #bounds .liveLabel112{font-size:12px;font-weight:750;line-height:1.2;margin-bottom:6px}
+#studio #bounds .liveMath112{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(18px,1.6vw,24px);line-height:1.4;overflow-wrap:anywhere}
+#studio #bounds .liveMath112 sup{font-size:.7em;vertical-align:super;line-height:0}
+#studio #bounds .liveLimit112{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:650;margin:5px 0 0;line-height:1.25;overflow-wrap:anywhere}
+</style>
+
+<style>
+#studio #bounds .traceBoundary85 .liveEquation112{--line85:#12659b;background:#f7fcff;border-color:#459ac4}
+#studio #bounds .liveLimit112[hidden]{display:none!important}
+#studio article #guideDetails77{margin:12px 0 8px}
 </style>
